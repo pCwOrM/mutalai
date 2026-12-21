@@ -10,13 +10,14 @@ const CORS_HEADERS = {
 
 const GEMINI_FALLBACK_CHAIN = [
   "gemini-3-flash-preview",
-  "gemini-3.1-flash-lite-preview",
+  "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
+  "gemini-3.1-flash-lite-preview",
   "gemini-3.8-flash",
   "gemini-3.5-flash",
-  "gemini-2.5-flash",
   "gemini-flash-lite-latest",
   "gemini-flash-latest",
+  "gemma-4-26b-a4b-it",
 ];
 
 const OPENROUTER_FALLBACK_CHAIN = [
@@ -142,9 +143,9 @@ async function runCascade(
             if (text) {
               return { text, source: "gemini_cascade", model, attempts };
             }
-          } else if (res.status === 429) {
+          } else if (res.status === 429 || res.status === 400) {
             markCooldown(key, model, QUOTA_COOLDOWN_MS);
-          } else if (res.status === 400 || res.status === 401 || res.status === 403) {
+          } else if (res.status === 401 || res.status === 403) {
             // Invalid or unauthorized key: cool down & skip remaining models for this key immediately
             markCooldown(key, undefined, AUTH_COOLDOWN_MS);
             deadKeys.add(key);
@@ -281,7 +282,7 @@ Deno.serve(async (req: Request) => {
     return jsonResp({
       status: "ok",
       service: "mutalai-api",
-      version: "0.2.1",
+      version: "0.2.2",
       kernel: "lean-tr-law v0.6.0 (41 modules, 527 theorems, 30/30 NCs, 0 sorry)",
       verified_chunks: chunksRes.count ?? 0,
       audit_flags: flagsRes.count ?? 0,
