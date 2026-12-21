@@ -6,7 +6,7 @@
 ## Temel Mimari İlke: `0` Doğrulanmamış Atıf Toleransı
 Her mevzuat ve içtihat satırı tekil `chunk_id` (`lean_tr_law:...`) ve `checksum_sha256` doğrulamasından geçer. Doğrulanmış kaynak bulunmadığında sistem uydurma atıf yerine `abstained_draft` (çekimser taslak) üretir ve `requires_human_review = true` zorunlu avukat onayı bayrağı döner.
 
-## \$0/Ay Ücretsiz Üretim Mimarisi
+## $0/Ay Ücretsiz Üretim Mimarisi
 - **Ön Yüz (UI):** GitHub Pages (`mutalai.werr.io`, Cloudflare DNS CNAME)
 - **Veritabanı & Vektör Altyapısı:** Free Supabase (`PostgreSQL + pgvector`, Türkçe GIN FTS, sıkı RLS, 3 günlük `keepalive.yml`)
 - **API & Atıf Kilidi:** Supabase Edge Function (`mutalai-api`) — `POST /v1/ask`, `POST /v1/verify-citations`, `GET /v1/health`

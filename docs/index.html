@@ -84,10 +84,11 @@
     background: var(--card);
     color: var(--navy);
     font-weight: 700;
-    padding: 9px 15px;
+    padding: 10px 16px;
+    min-height: 44px;
     border-radius: 8px;
     cursor: pointer;
-    font-size: 0.9rem;
+    font-size: 0.92rem;
   }
   .tab-btn.active {
     background: var(--navy);
@@ -116,28 +117,51 @@
   }
   label {
     display: block;
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     font-weight: 700;
     color: var(--muted);
     margin: 8px 0 4px 0;
   }
   textarea, input, select {
     width: 100%;
-    padding: 9px 11px;
+    padding: 10px 12px;
+    min-height: 44px;
     border: 1px solid #cbd5e7;
     border-radius: 7px;
     font-family: inherit;
-    font-size: 0.92rem;
+    font-size: 16px;
     color: var(--text);
     background: #fff;
   }
-  textarea { min-height: 92px; resize: vertical; }
+  textarea { min-height: 96px; resize: vertical; }
   .filters {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin-top: 6px;
   }
+  details.adv-dates {
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    background: #f9fbff;
+  }
+  details.adv-dates summary {
+    cursor: pointer;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--navy-2);
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+  }
+  .byok-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .byok-row input { flex: 1; }
   .btn-row {
     display: flex;
     flex-wrap: wrap;
@@ -148,20 +172,24 @@
     border: none;
     border-radius: 8px;
     padding: 10px 16px;
+    min-height: 44px;
     font-weight: 700;
-    font-size: 0.9rem;
+    font-size: 0.92rem;
     cursor: pointer;
   }
   .btn.primary { background: var(--navy); color: #fff; }
   .btn.gold { background: var(--gold); color: #fff; }
   .btn.ghost { background: #eaf0fa; color: var(--navy); }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
   .chip {
     background: #edf2fb;
     border: 1px solid #d2ddf0;
     color: var(--navy);
-    font-size: 0.78rem;
-    padding: 4px 9px;
+    font-size: 0.8rem;
+    padding: 7px 12px;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
     border-radius: 999px;
     cursor: pointer;
   }
@@ -179,7 +207,7 @@
     display: inline-block;
     font-size: 0.74rem;
     font-weight: 700;
-    padding: 2px 8px;
+    padding: 3px 8px;
     border-radius: 999px;
     margin: 0 5px 5px 0;
   }
@@ -195,11 +223,28 @@
     background: #fcfdff;
   }
   .chunk-item.ot { border-left-color: var(--gold); }
-  .chunk-id {
+  .chunk-id-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    text-align: left;
     font-family: Consolas, monospace;
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     color: var(--navy-2);
     word-break: break-all;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .chunk-id-btn:hover { text-decoration: underline; }
+  .copy-tag {
+    font-family: "Segoe UI", sans-serif;
+    font-size: 0.72rem;
+    color: var(--teal);
     font-weight: 700;
   }
   .warn-item {
@@ -230,6 +275,13 @@
     .main-grid { grid-template-columns: 1fr; }
     .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .filters { grid-template-columns: 1fr; }
+    .byok-row { flex-direction: column; }
+  }
+  @media print {
+    header, .kpi-strip, .tabs, #queryCard, footer, .btn-row { display: none !important; }
+    body { background: #fff; }
+    .main-grid { display: block; }
+    .card { border: 1px solid #ccc; box-shadow: none; break-inside: avoid; }
   }
 </style>
 </head>
@@ -266,7 +318,7 @@
 
   <div id="askPanel" class="main-grid">
     <div>
-      <div class="card">
+      <div class="card" id="queryCard">
         <h2>Sorgu, PII Kapısı ve Hibrit Retrieval Filtreleri</h2>
         <label for="queryInput">Hukuki Soru veya Olay Özeti (TCKN / IBAN / Telefon otomatik maskelenir)</label>
         <textarea id="queryInput" placeholder="Örn: 4857 sayılı İş Kanunu kapsamında haklı neden ve ihbar tazminatı..."></textarea>
@@ -276,7 +328,7 @@
           <button class="chip" onclick="setSample('6098 sayılı TBK m.344 kira artış tavanı ve Yargıtay 3. HD kararı', 'ask')">TBK m.344 Kira + Yargıtay</button>
           <button class="chip" onclick="setSample('5237 sayılı TCK m.2/3 kıyas yasağı ve TCK m.7 lehe kanun', 'ask')">TCK Kıyas Yasağı + CGK</button>
           <button class="chip" onclick="setSample('Anayasa m.153/3 AYM iptal erteleme penceresi', 'ask')">AYM m.153/3 Erteleme</button>
-          <button class="chip" onclick="setSample('Mars gezegeni uzay madenciliği vergi muafiyeti', 'safe_petition_draft')">Çekimserlik Testi (abstained_draft)</button>
+          <button class="chip" onclick="setSample('Mars gezegeni asteroit madenciliği oksijen kotası tahsisi', 'safe_petition_draft')">Çekimserlik Testi (abstained_draft)</button>
         </div>
 
         <div class="filters">
@@ -306,8 +358,25 @@
           </div>
         </div>
 
-        <label for="geminiKeyInput">İsteğe Bağlı Gemini API Anahtarı (BYOK &middot; yalnızca tarayıcı localStorage'ında kalır; boş bırakılırsa \$0 deterministik mod çalışır)</label>
-        <input type="password" id="geminiKeyInput" placeholder="Opsiyonel: AIza... (boş bırakılabilir)">
+        <details class="adv-dates">
+          <summary>Gelişmiş Tarih Aralığı (decision_date_from / to)</summary>
+          <div class="filters">
+            <div>
+              <label for="dateFrom">decision_date_from (Başlangıç)</label>
+              <input type="date" id="dateFrom">
+            </div>
+            <div>
+              <label for="dateTo">decision_date_to (Bitiş)</label>
+              <input type="date" id="dateTo">
+            </div>
+          </div>
+        </details>
+
+        <label for="geminiKeyInput">İsteğe Bağlı Gemini API Anahtarı (BYOK &middot; yalnızca tarayıcı localStorage'ında kalır; boş bırakılırsa $0 deterministik mod çalışır)</label>
+        <div class="byok-row">
+          <input type="password" id="geminiKeyInput" placeholder="Opsiyonel: AIza... (boş bırakılabilir)">
+          <button type="button" class="btn ghost" id="clearKeyBtn" onclick="clearGeminiKey()">Anahtarı Temizle</button>
+        </div>
 
         <div class="btn-row">
           <button class="btn primary" id="runAskBtn" onclick="runAsk()">Doğrulanmış Yanıt / Dilekçe Üret</button>
@@ -344,9 +413,13 @@
       <label for="verifyChunkIds">Kontrol Edilecek chunk_id Listesi (virgülle ayrılmış)</label>
       <input type="text" id="verifyChunkIds" value="lean_tr_law:kanun:4857:madde-17:d2026-12-21:c0, lean_tr_law:uydurma:sahte-madde:c0">
       <div class="btn-row">
-        <button class="btn primary" onclick="runVerify()">Atıfları ve AYM/Mülga Risklerini Denetle</button>
+        <button class="btn primary" id="runVerifyBtn" onclick="runVerify()">Atıfları ve AYM/Mülga Risklerini Denetle</button>
       </div>
-      <div id="verifyOutput" class="out-pre" style="margin-top:12px;">Denetim sonucu burada görünür.</div>
+      <div id="verifyVisual" style="margin-top:12px;"></div>
+      <details class="adv-dates" style="margin-top:10px;">
+        <summary>Ham JSON Yanıtı</summary>
+        <div id="verifyOutput" class="out-pre" style="margin-top:8px;">Denetim sonucu burada görünür.</div>
+      </details>
     </div>
   </div>
 </div>
@@ -379,6 +452,22 @@
   window.setSample = function (q, mode) {
     $("queryInput").value = q;
     $("modeSelect").value = mode;
+  };
+
+  window.clearGeminiKey = function () {
+    localStorage.removeItem("mutalai_gemini_key");
+    $("geminiKeyInput").value = "";
+  };
+
+  window.copyChunkId = function (btn, cid) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(cid).catch(() => {});
+    }
+    const tag = btn.querySelector(".copy-tag");
+    if (tag) {
+      tag.textContent = "Kopyalandı ✓";
+      setTimeout(() => { tag.textContent = "Kopyala"; }, 1800);
+    }
   };
 
   window.downloadDraft = function () {
@@ -423,12 +512,16 @@
         as_of_date: $("asOfDate").value || "2026-12-21",
         court: $("courtSelect").value || null,
         esas_no: $("esasInput").value.trim() || null,
+        decision_date_from: $("dateFrom").value || null,
+        decision_date_to: $("dateTo").value || null,
       };
       const r = await fetch(`${API_BASE}/v1/ask`, { method: "POST", headers, body: JSON.stringify(body) });
       const d = await r.json();
       if (!r.ok) {
         $("statusBadges").innerHTML = `<span class="badge red">HTTP ${r.status}: ${esc(d.error)}</span>`;
         $("askOutput").textContent = d.message || JSON.stringify(d, null, 2);
+        $("auditWarningsBox").innerHTML = `<span class="badge red">İstek reddedildi (HTTP ${r.status})</span>`;
+        $("citationsBox").innerHTML = "";
         return;
       }
 
@@ -453,7 +546,7 @@
       const cites = d.verified_citations || [];
       $("citationsBox").innerHTML = cites.length
         ? cites.map((c) => `<div class="chunk-item ${c.open_texture_flag ? "ot" : ""}">
-            <div class="chunk-id">${esc(c.chunk_id)}</div>
+            <button type="button" class="chunk-id-btn" onclick="copyChunkId(this, '${esc(c.chunk_id)}')"><span>${esc(c.chunk_id)}</span><span class="copy-tag">Kopyala</span></button>
             <div style="margin:4px 0;">
               <span class="badge teal">NormRank ${esc(c.norm_rank)}</span>
               <span class="badge gold">${esc(c.section_kind)}</span>
@@ -474,6 +567,9 @@
   };
 
   window.runVerify = async function () {
+    const btn = $("runVerifyBtn");
+    btn.disabled = true;
+    btn.textContent = "Denetleniyor...";
     $("verifyOutput").textContent = "Denetleniyor...";
     const chunkIds = $("verifyChunkIds").value.split(",").map((s) => s.trim()).filter(Boolean);
     try {
@@ -484,8 +580,29 @@
       });
       const d = await r.json();
       $("verifyOutput").textContent = JSON.stringify(d, null, 2);
+
+      const verified = d.verified_chunks || [];
+      const unverified = d.unverified_chunk_ids || [];
+      const warns = d.audit_warnings || [];
+
+      let html = `<div style="margin-bottom:8px;">`;
+      html += `<span class="badge ${d.ok ? "teal" : "red"}">${d.ok ? "Tüm chunk_id Doğrulandı" : "Doğrulanmamış Atıf Tespit Edildi"}</span>`;
+      html += `<span class="badge teal">Doğrulanmış: ${verified.length}</span>`;
+      html += `<span class="badge ${unverified.length ? "red" : "teal"}">Uydurma / Eksik: ${unverified.length}</span>`;
+      html += `<span class="badge gold">AYM / Zamansal Uyarı: ${warns.length}</span></div>`;
+
+      if (unverified.length) {
+        html += unverified.map((u) => `<div class="warn-item"><strong>Doğrulanamayan chunk_id (Atıf Kilidi Reddi):</strong> <code>${esc(u)}</code></div>`).join("");
+      }
+      if (warns.length) {
+        html += warns.map((w) => `<div class="warn-item ${w.severity === "amber" ? "amber" : ""}"><strong>Kanun ${esc(w.law_no)} (${esc(w.flag_kind)} &middot; ${esc(w.open_texture_verdict)})</strong><br>${esc(w.detail)}</div>`).join("");
+      }
+      $("verifyVisual").innerHTML = html;
     } catch (err) {
       $("verifyOutput").textContent = "Hata: " + err;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Atıfları ve AYM/Mülga Risklerini Denetle";
     }
   };
 
