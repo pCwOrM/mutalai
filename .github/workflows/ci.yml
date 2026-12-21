@@ -23,4 +23,4 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Run Mütalai functional, UX, and mobile E2E tests
-        run: python -m pytest tests/test_mutalai_e2e.py -v
+        run: python -m pytest tests/ -v

@@ -2,14 +2,164 @@ from __future__ import annotations
 
 import functools
 import http.server
+import json
 import os
 import socketserver
 import threading
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Iterator
 
 import pytest
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Page, Route, sync_playwright
+
+API_BASE = "https://nyqkutkprfgumdtcpxfi.supabase.co/functions/v1/mutalai-api"
+PUB_KEY = "sb_publishable_Jspsq43LGsjyp4rwO4KSzw_NoPoswJr"
+
+
+def _install_api_contract_mock(page: Page) -> None:
+    """Keep /v1/health live; stub POST endpoints so headless CI does not trip production reCAPTCHA v3."""
+
+    def handle_route(route: Route) -> None:
+        url = route.request.url
+        if url.endswith("/v1/health"):
+            route.continue_()
+            return
+
+        if url.endswith("/v1/ask") and route.request.method == "POST":
+            body = json.loads(route.request.post_data or "{}")
+            query = str(body.get("query") or "")
+            mode = str(body.get("mode") or "ask")
+            as_of = str(body.get("as_of_date") or "2026-12-21")
+            esas_no = str(body.get("esas_no") or "")
+            d_from = body.get("decision_date_from")
+            d_to = body.get("decision_date_to")
+
+            if d_from and d_to and d_from > d_to:
+                route.fulfill(
+                    status=400,
+                    content_type="application/json",
+                    body=json.dumps({
+                        "error": "invalid_request",
+                        "message": "Ters tarih aralığı: decision_date_from > decision_date_to.",
+                    }),
+                )
+                return
+
+            if "mars" in query.lower() or "asteroit" in query.lower():
+                route.fulfill(
+                    status=200,
+                    content_type="application/json",
+                    body=json.dumps({
+                        "mode": mode,
+                        "status": "abstained_draft",
+                        "requires_human_review": True,
+                        "as_of_date": as_of,
+                        "pii_gate": {"redactions": {"tckn": 0, "iban": 0, "email": 0, "phone": 0}, "total_redacted": 0, "masked_query": query},
+                        "open_texture": {"verdict": ".belirsiz .eksikOlgu", "note": "Doğrulanmış chunk_id bulunamadı."},
+                        "llm_cascade": {"source": "system1_deterministic_fallback", "model": "lean-tr-law-system1", "attempts": []},
+                        "answer": "ÇEKİMSER TASLAK (abstained_draft): Doğrulanmış kaynak bulunamadı.",
+                        "verified_citations": [],
+                        "audit_warnings": [],
+                        "aym_deferral_notes": [],
+                    }),
+                )
+                return
+
+            if esas_no == "2024/1120":
+                route.fulfill(
+                    status=200,
+                    content_type="application/json",
+                    body=json.dumps({
+                        "mode": mode,
+                        "status": "verified_response",
+                        "requires_human_review": True,
+                        "as_of_date": as_of,
+                        "pii_gate": {"redactions": {"tckn": 0, "iban": 0, "email": 0, "phone": 0}, "total_redacted": 0, "masked_query": query},
+                        "open_texture": {"verdict": ".saglandi", "terms": [], "note": "Doğrulandı."},
+                        "llm_cascade": {"source": "gemini_cascade", "model": "gemini-3.5-flash-lite", "attempts": [{"provider": "gemini", "model": "gemini-3.5-flash-lite", "status": 200}]},
+                        "answer": "6098 sayılı TBK m.344 kira artış tavanı Yargıtay 3. HD E.2024/1120 K.2024/2340 [lean_tr_law:yargitay:3hd:e2024-1120:k2024-2340:c0].",
+                        "verified_citations": [{
+                            "chunk_id": "lean_tr_law:yargitay:3hd:e2024-1120:k2024-2340:c0",
+                            "title": "Yargıtay 3. HD — TBK m.344 Kira Artış Tavanı",
+                            "content": "Konut kiralarında yıllık artış oranı yasal sınırlarla bağlıdır.",
+                            "norm_rank": 1,
+                            "section_kind": "holding",
+                            "esas_no": "2024/1120",
+                            "karar_no": "2024/2340",
+                            "open_texture_flag": False,
+                            "checksum_sha256": "abc123def4567890abc123def4567890",
+                            "source_url": "https://mevzuat.gov.tr/",
+                        }],
+                        "audit_warnings": [],
+                        "aym_deferral_notes": [],
+                    }),
+                )
+                return
+
+            route.fulfill(
+                status=200,
+                content_type="application/json",
+                body=json.dumps({
+                    "mode": mode,
+                    "status": "verified_response",
+                    "requires_human_review": True,
+                    "as_of_date": as_of,
+                    "pii_gate": {"redactions": {"tckn": 1, "iban": 1, "email": 0, "phone": 0}, "total_redacted": 2, "masked_query": query},
+                    "open_texture": {"verdict": ".belirsiz .acikDoku", "terms": ["haklı neden"], "note": "Hâkim takdir alanı şerhi eklendi."},
+                    "llm_cascade": {"source": "gemini_cascade", "model": "gemini-3.5-flash-lite", "attempts": [{"provider": "gemini", "model": "gemini-3.5-flash-lite", "status": 200}]},
+                    "answer": "4857 sayılı İş Kanunu m.17 ve m.25 kapsamında doğrulanmış taslak [lean_tr_law:kanun:4857:madde-17:d2026-12-21:c0].",
+                    "verified_citations": [{
+                        "chunk_id": "lean_tr_law:kanun:4857:madde-17:d2026-12-21:c0",
+                        "title": "Kanun 4857 Madde 17",
+                        "content": "Belirsiz süreli iş sözleşmelerinin feshinden önce durumun diğer tarafa bildirilmesi gerekir.",
+                        "norm_rank": 3,
+                        "section_kind": "provision",
+                        "open_texture_flag": True,
+                        "checksum_sha256": "deadbeef12345678deadbeef12345678",
+                        "source_url": "https://mevzuat.gov.tr/",
+                    }],
+                    "audit_warnings": [{
+                        "source_corpus": "eonurk/TR-law",
+                        "law_no": "4857",
+                        "flag_kind": "open_texture_review",
+                        "open_texture_verdict": ".belirsiz .acikDoku",
+                        "severity": "amber",
+                        "detail": "4857 m.25/II haklı neden kavramı açık dokuludur.",
+                        "lean_module": "TrLaw/OpenTexture.lean",
+                    }],
+                    "aym_deferral_notes": [],
+                }),
+            )
+            return
+
+        if url.endswith("/v1/verify-citations") and route.request.method == "POST":
+            route.fulfill(
+                status=200,
+                content_type="application/json",
+                body=json.dumps({
+                    "ok": False,
+                    "checked_law_nos": ["5307", "5543", "4857"],
+                    "verified_chunks": [{"chunk_id": "lean_tr_law:kanun:4857:madde-17:d2026-12-21:c0"}],
+                    "unverified_chunk_ids": ["lean_tr_law:uydurma:sahte-madde:c0"],
+                    "audit_warnings": [{
+                        "source_corpus": "eonurk/TR-law",
+                        "law_no": "5307",
+                        "flag_kind": "aym_annulment",
+                        "open_texture_verdict": ".ihlal",
+                        "severity": "red",
+                        "detail": "5307 sayılı Kanun mülga/AYM iptal uyarısı.",
+                        "lean_module": "MevzuatAtifAudit.lean",
+                    }],
+                    "open_texture_hits": [],
+                }),
+            )
+            return
+
+        route.continue_()
+
+    page.route("**/functions/v1/mutalai-api/v1/**", handle_route)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS_DIR = REPO_ROOT / "docs"
@@ -92,6 +242,34 @@ def test_responsive_layout_ux_and_zero_errors(target_url: str, theme: str, label
         browser.close()
 
 
+def test_live_api_health_and_recaptcha_enforcement() -> None:
+    headers = {"apikey": PUB_KEY, "Content-Type": "application/json"}
+    with urllib.request.urlopen(urllib.request.Request(f"{API_BASE}/v1/health", headers=headers), timeout=15) as r:
+        assert r.status == 200
+        h = json.loads(r.read().decode("utf-8"))
+        assert h.get("status") == "ok"
+        assert (h.get("verified_chunks") or 0) >= 40
+        assert (h.get("audit_flags") or 0) >= 20
+        assert h.get("recaptcha_enforced") is True
+
+    def assert_http_err(path: str, payload: dict, expected_status: int, expected_err: str) -> None:
+        req = urllib.request.Request(
+            f"{API_BASE}{path}",
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(req, timeout=15)
+        assert exc.value.code == expected_status
+        body = json.loads(exc.value.read().decode("utf-8"))
+        assert body.get("error") == expected_err
+
+    assert_http_err("/v1/ask", {"query": "4857 ihbar", "mode": "ask"}, 400, "recaptcha_missing")
+    assert_http_err("/v1/ask", {"query": "4857 ihbar", "mode": "ask", "recaptcha_token": "forged-bot-token"}, 403, "recaptcha_failed")
+    assert_http_err("/v1/verify-citations", {"text": "4857", "chunk_ids": []}, 400, "recaptcha_missing")
+
+
 def test_theme_toggle_persistence_and_wcag_contrast(target_url: str) -> None:
     contrast_js = """(selectors) => {
       function parseRgb(str) {
@@ -163,6 +341,7 @@ def test_theme_toggle_persistence_and_wcag_contrast(target_url: str) -> None:
         ctx = browser.new_context(viewport={"width": 375, "height": 812})
         ctx.add_init_script("if (!localStorage.getItem('mutalai_theme')) localStorage.setItem('mutalai_theme', 'light');")
         page = ctx.new_page()
+        _install_api_contract_mock(page)
 
         page.goto(target_url, wait_until="networkidle")
         page.wait_for_function(
@@ -216,11 +395,40 @@ def test_theme_toggle_persistence_and_wcag_contrast(target_url: str) -> None:
         browser.close()
 
 
+def test_live_api_health_and_recaptcha_enforcement() -> None:
+    headers = {"apikey": PUB_KEY, "Content-Type": "application/json"}
+    with urllib.request.urlopen(urllib.request.Request(f"{API_BASE}/v1/health", headers=headers), timeout=15) as r:
+        assert r.status == 200
+        h = json.loads(r.read().decode("utf-8"))
+        assert h.get("status") == "ok"
+        assert (h.get("verified_chunks") or 0) >= 40
+        assert (h.get("audit_flags") or 0) >= 20
+        assert h.get("recaptcha_enforced") is True
+
+    def assert_http_err(path: str, payload: dict, expected_status: int, expected_err: str) -> None:
+        req = urllib.request.Request(
+            f"{API_BASE}{path}",
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(req, timeout=15)
+        assert exc.value.code == expected_status
+        body = json.loads(exc.value.read().decode("utf-8"))
+        assert body.get("error") == expected_err
+
+    assert_http_err("/v1/ask", {"query": "4857 ihbar", "mode": "ask"}, 400, "recaptcha_missing")
+    assert_http_err("/v1/ask", {"query": "4857 ihbar", "mode": "ask", "recaptcha_token": "forged-bot-token"}, 403, "recaptcha_failed")
+    assert_http_err("/v1/verify-citations", {"text": "4857", "chunk_ids": []}, 400, "recaptcha_missing")
+
+
 def test_functional_end_to_end_flows_on_mobile(target_url: str) -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         ctx = browser.new_context(viewport={"width": 375, "height": 812})
         page = ctx.new_page()
+        _install_api_contract_mock(page)
         page.goto(target_url, wait_until="networkidle")
         page.wait_for_function(
             "() => (document.getElementById('healthPill')?.textContent || '').includes('Supabase Aktif')",
@@ -291,3 +499,31 @@ def test_functional_end_to_end_flows_on_mobile(target_url: str) -> None:
 
         ctx.close()
         browser.close()
+
+
+def test_live_api_health_and_recaptcha_enforcement() -> None:
+    headers = {"apikey": PUB_KEY, "Content-Type": "application/json"}
+    with urllib.request.urlopen(urllib.request.Request(f"{API_BASE}/v1/health", headers=headers), timeout=15) as r:
+        assert r.status == 200
+        h = json.loads(r.read().decode("utf-8"))
+        assert h.get("status") == "ok"
+        assert (h.get("verified_chunks") or 0) >= 40
+        assert (h.get("audit_flags") or 0) >= 20
+        assert h.get("recaptcha_enforced") is True
+
+    def assert_http_err(path: str, payload: dict, expected_status: int, expected_err: str) -> None:
+        req = urllib.request.Request(
+            f"{API_BASE}{path}",
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(req, timeout=15)
+        assert exc.value.code == expected_status
+        body = json.loads(exc.value.read().decode("utf-8"))
+        assert body.get("error") == expected_err
+
+    assert_http_err("/v1/ask", {"query": "4857 ihbar", "mode": "ask"}, 400, "recaptcha_missing")
+    assert_http_err("/v1/ask", {"query": "4857 ihbar", "mode": "ask", "recaptcha_token": "forged-bot-token"}, 403, "recaptcha_failed")
+    assert_http_err("/v1/verify-citations", {"text": "4857", "chunk_ids": []}, 400, "recaptcha_missing")
