@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use Mütalai, please cite it using the metadata below."
+title: "Mutalai: Verified Turkish Statutory & Case-Law Legal RAG Studio"
+version: "0.2.0"
+date-released: "2026-12-21"
+license: Apache-2.0
+repository-code: "https://github.com/pCwOrM/mutalai"
+url: "https://mutalai.werr.io"
+contact:
+  - name: "ITouch Systems (Cukurova University Technopark)"
+    email: "ask@answerr.me"
+authors:
+  - family-names: "Dagli"
+    given-names: "Volkan"
+    affiliation: "ITouch Systems (Cukurova University Technopark)"
+  - family-names: "Ozkaya"
+    given-names: "Av. Murat Emre"
+    affiliation: "ITouch Systems (Cukurova University Technopark)"
+keywords:
+  - "turkish-law"
+  - "legal-rag"
+  - "lean4"
+  - "formal-verification"
+  - "kvkk"
+  - "open-texture"
