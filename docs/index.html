@@ -175,6 +175,31 @@
     gap: 6px;
   }
   .theme-toggle:hover { background: rgba(255,255,255,0.2); }
+  .site-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 6px 13px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+  .nav-link:hover { background: rgba(255,255,255,0.2); }
+  .nav-link.active {
+    background: rgba(255,255,255,0.2);
+    border-color: var(--gold);
+    color: #ffffff;
+  }
   .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .brand h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.3px; }
   .pill {
@@ -437,6 +462,12 @@
       </div>
     </div>
     <p class="sub">Mevzuat ve İçtihat Doğrulamalı Hukuk RAG &middot; <strong>0 Doğrulanmamış Atıf Toleransı</strong> &middot; Yerel KVKK PII Maskeleme &middot; 4-Değerli OpenTexture</p>
+    <nav class="site-nav" aria-label="Sayfa gezintisi">
+      <a class="nav-link active" href="./index.html">Stüdyo</a>
+      <a class="nav-link" href="./kilavuz.html">Kullanım Kılavuzu</a>
+      <a class="nav-link" href="./akademik.html">Teknik &amp; Akademik</a>
+      <a class="nav-link" href="https://pcworm.github.io/lean-tr-law/" target="_blank" rel="noopener noreferrer">lean-tr-law Stüdyo &#8599;</a>
+    </nav>
   </div>
 </header>
 
@@ -562,7 +593,7 @@
 </div>
 
 <footer>
-  Mütalai v0.2 &middot; <a href="https://github.com/pCwOrM/mutalai" target="_blank" rel="noopener noreferrer">pCwOrM/mutalai</a> &middot; Çekirdek: <a href="https://github.com/pCwOrM/lean-tr-law" target="_blank" rel="noopener noreferrer">lean-tr-law v0.6.0</a> &middot; ITouch Systems (Cukurova University Technopark) &amp; Av. Murat Emre Özkaya &middot; İletişim: ask@answerr.me
+  Mütalai v0.2 &middot; <a href="./kilavuz.html">Kullanım Kılavuzu</a> &middot; <a href="./akademik.html">Teknik &amp; Akademik</a> &middot; <a href="https://github.com/pCwOrM/mutalai" target="_blank" rel="noopener noreferrer">pCwOrM/mutalai</a> &middot; Çekirdek: <a href="https://github.com/pCwOrM/lean-tr-law" target="_blank" rel="noopener noreferrer">lean-tr-law v0.6.0</a> &middot; ITouch Systems (Cukurova University Technopark) &amp; Av. Murat Emre Özkaya &middot; İletişim: ask@answerr.me
 </footer>
 
 <script>

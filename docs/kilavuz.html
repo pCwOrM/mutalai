@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mütalai Kullanım Kılavuzu | Mevzuat ve İçtihat Doğrulamalı Hukuk RAG</title>
+<meta name="description" content="Mütalai v0.2 kullanım kılavuzu: ask ve safe_petition_draft modları, as_of_date zaman filtresi, OpenTexture rozetleri, NormRank, Atıf Kilidi denetçisi ve KVKK PII maskeleme.">
+<meta property="og:title" content="Mütalai Kullanım Kılavuzu">
+<meta property="og:description" content="Avukatlar ve araştırmacılar için adım adım Mütalai kullanım rehberi.">
+<meta property="og:url" content="https://mutalai.werr.io/kilavuz.html">
+<meta property="og:type" content="website">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self';">
+<script>
+(function(){try{var s=localStorage.getItem("mutalai_theme");var t=(s==="dark"||s==="light")?s:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;}catch(_){document.documentElement.dataset.theme="light";}})();
+</script>
+<style>
+  :root,
+  [data-theme="light"] {
+    color-scheme: light;
+    --header-solid: #0d1b3e;
+    --header-bg: linear-gradient(135deg, #0d1b3e 0%, #162a5a 100%);
+    --header-text: #ffffff;
+    --header-sub: #cfd9ee;
+    --header-link: #f8c67c;
+    --gold: #d98218;
+    --gold-accent: #b45309;
+    --teal: #0f766e;
+    --red: #b91c1c;
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --surface-2: #f8fafd;
+    --border: #dce3f0;
+    --text: #162238;
+    --heading: #0d1b3e;
+    --muted: #4b5c7a;
+    --link: #163d82;
+    --badge-teal-bg: #eef9f8;
+    --badge-teal-fg: #0f766e;
+    --badge-teal-border: #b8e2de;
+    --badge-gold-bg: #fef6ea;
+    --badge-gold-fg: #92400e;
+    --badge-gold-border: #f2cfa0;
+    --badge-red-bg: #fef2f2;
+    --badge-red-fg: #b91c1c;
+    --badge-red-border: #fecaca;
+    --warn-amber-bg: #fef6ea;
+    --warn-amber-fg: #78350f;
+    --warn-amber-border: #f3d2a2;
+    --code-bg: #eaf0fa;
+    --code-fg: #0d1b3e;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --header-solid: #090f1d;
+    --header-bg: linear-gradient(135deg, #090f1d 0%, #132244 100%);
+    --header-text: #f8fafc;
+    --header-sub: #cbd5e1;
+    --header-link: #fcd34d;
+    --gold: #f59e0b;
+    --gold-accent: #fbbf24;
+    --teal: #2dd4bf;
+    --red: #f87171;
+    --bg: #0b1120;
+    --card: #111a2e;
+    --surface-2: #17233c;
+    --border: #283857;
+    --text: #e6edf7;
+    --heading: #f8fafc;
+    --muted: #9fb0cc;
+    --link: #7dd3fc;
+    --badge-teal-bg: #0f2f2e;
+    --badge-teal-fg: #5eead4;
+    --badge-teal-border: #115e59;
+    --badge-gold-bg: #36250b;
+    --badge-gold-fg: #fcd34d;
+    --badge-gold-border: #78350f;
+    --badge-red-bg: #381519;
+    --badge-red-fg: #fca5a5;
+    --badge-red-border: #7f1d1d;
+    --warn-amber-bg: #31210a;
+    --warn-amber-fg: #fde68a;
+    --warn-amber-border: #78350f;
+    --code-bg: #1c2b48;
+    --code-fg: #93c5fd;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body, .card, .nav-link, .theme-toggle { transition: none !important; }
+  }
+  code {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.86em;
+    overflow-wrap: anywhere;
+  }
+  header {
+    background-color: var(--header-solid);
+    background-image: var(--header-bg);
+    color: var(--header-text);
+    border-bottom: 4px solid var(--gold);
+    padding: 18px 20px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+  .top-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .brand h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.3px; }
+  .pill {
+    display: inline-block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(217,130,24,0.2);
+    color: #f8c67c;
+    border: 1px solid rgba(217,130,24,0.5);
+  }
+  .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .theme-toggle {
+    background: rgba(255,255,255,0.12);
+    color: #ffffff;
+    border: 1px solid rgba(255,255,255,0.32);
+    border-radius: 8px;
+    padding: 8px 13px;
+    min-height: 40px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+  }
+  .theme-toggle:hover { background: rgba(255,255,255,0.2); }
+  .sub { margin: 6px 0 0 0; font-size: 0.92rem; color: var(--header-sub); }
+  .site-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 6px 13px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+  .nav-link:hover { background: rgba(255,255,255,0.2); }
+  .nav-link.active {
+    background: rgba(255,255,255,0.2);
+    border-color: var(--gold);
+    color: #ffffff;
+  }
+  main { margin: 18px auto 28px auto; }
+  .doc-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .card {
+    min-width: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .card.full { grid-column: 1 / -1; }
+  .card h2 {
+    margin: 0 0 10px 0;
+    font-size: 1.08rem;
+    color: var(--heading);
+    border-left: 4px solid var(--gold);
+    padding-left: 10px;
+  }
+  .card h3 {
+    margin: 14px 0 6px 0;
+    font-size: 0.95rem;
+    color: var(--heading);
+  }
+  p, li { font-size: 0.92rem; color: var(--text); margin: 6px 0; }
+  ul, ol { padding-left: 20px; margin: 6px 0; }
+  a { color: var(--link); }
+  .badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    margin: 0 4px 4px 0;
+  }
+  .badge.teal { background: var(--badge-teal-bg); color: var(--badge-teal-fg); border: 1px solid var(--badge-teal-border); }
+  .badge.gold { background: var(--badge-gold-bg); color: var(--badge-gold-fg); border: 1px solid var(--badge-gold-border); }
+  .badge.red { background: var(--badge-red-bg); color: var(--badge-red-fg); border: 1px solid var(--badge-red-border); }
+  .table-wrap { max-width: 100%; overflow-x: auto; margin-top: 8px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 9px 11px;
+    text-align: left;
+    vertical-align: top;
+    color: var(--text);
+  }
+  th {
+    background: var(--surface-2);
+    color: var(--heading);
+    font-weight: 700;
+  }
+  .code-block {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: Consolas, monospace;
+    font-size: 0.82rem;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .warn-box {
+    border: 1px solid var(--warn-amber-border);
+    background: var(--warn-amber-bg);
+    color: var(--warn-amber-fg);
+    border-radius: 8px;
+    padding: 11px 13px;
+    font-size: 0.88rem;
+    margin-top: 10px;
+  }
+  footer {
+    text-align: center;
+    padding: 16px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+  }
+  footer a { color: var(--link); font-weight: 600; text-decoration: none; }
+  @media (max-width: 820px) {
+    .doc-grid { grid-template-columns: 1fr; }
+  }
+  @media print {
+    header, footer { display: none !important; }
+    body { background: #fff !important; color: #111 !important; }
+    .card { background: #fff !important; color: #111 !important; border: 1px solid #ccc; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="top-row">
+      <div class="brand">
+        <h1>Mütalai</h1>
+        <span class="pill">Kullanım Kılavuzu &middot; v0.2</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()" aria-pressed="false">Koyu Tema</button>
+        <a href="https://pcworm.github.io/lean-tr-law/" target="_blank" rel="noopener noreferrer" style="color:var(--header-link);text-decoration:none;font-weight:700;font-size:0.84rem;">lean-tr-law Stüdyo &rarr;</a>
+      </div>
+    </div>
+    <p class="sub">Avukatlar, hukuk araştırmacıları ve geliştiriciler için adım adım Mütalai Stüdyo rehberi.</p>
+    <nav class="site-nav" aria-label="Sayfa gezintisi">
+      <a class="nav-link" href="./index.html">Stüdyo</a>
+      <a class="nav-link active" href="./kilavuz.html">Kullanım Kılavuzu</a>
+      <a class="nav-link" href="./akademik.html">Teknik &amp; Akademik</a>
+      <a class="nav-link" href="https://pcworm.github.io/lean-tr-law/" target="_blank" rel="noopener noreferrer">lean-tr-law Stüdyo &#8599;</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="doc-grid">
+    <section class="card full">
+      <h2>1. Hızlı Başlangıç: 3 Adımda Doğrulanmış Hukuki Sorgu</h2>
+      <ol>
+        <li><strong>Sorgunuzu yazın veya hazır örnek seçin:</strong> <a href="./index.html">Ana Stüdyo</a> sayfasındaki metin kutusuna olay özetini veya kanun sorusunu girin. İsterseniz tek tıkla test etmek için <em>İş Kanunu 4857 + PII Testi</em> veya <em>TBK m.344 Kira + Yargıtay</em> çiplerini kullanabilirsiniz.</li>
+        <li><strong>Çıktı modunu ve yürürlük tarihini belirleyin:</strong> Özet için <code>ask</code>, avukat incelemesine hazır dilekçe iskeleti için <code>safe_petition_draft</code> modunu seçin.</li>
+        <li><strong>Üretilen metni kaynak paneliyle karşılaştırın:</strong> Sağ sütundaki her iddianın yanında yer alan <code>chunk_id</code> ve <code>SHA-256</code> parmak izine tıklayıp resmî metni doğrulayın.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>2. İki Çalışma Modu</h2>
+      <h3>ask (Doğrulanmış Hukuki Özet)</h3>
+      <p>Kısa, madde işaretli ve yalnızca veritabanındaki kilitli <code>chunk_id</code> kayıtlarına dayanan hukuki özet üretir. Her hükmün yanında kaynak kimliği gösterilir.</p>
+      <h3>safe_petition_draft (Güvenli Dilekçe Taslağı)</h3>
+      <p>Dilekçe yapısında taslak oluşturur; somut dosya tarihleri veya tebligat sureti gibi eksik bilgiler için <code>[EKSİK EVRAK ŞERHİ]</code> bırakır. Her yanıt <code>requires_human_review = true</code> bayrağı taşır.</p>
+      <div class="warn-box">
+        <strong>Önemli:</strong> Mütalai tarafından üretilen hiçbir taslak avukat incelemesi, somut delil kontrolü ve ıslak/elektronik imza olmadan mahkemeye sunulmamalıdır.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. Filtreler ve Zaman Makinesi (as_of_date)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Alan</th>
+              <th>Görevi</th>
+              <th>Örnek / Kural</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>as_of_date</code></td>
+              <td>Olay veya inceleme tarihindeki yürürlük penceresini kilitler.</td>
+              <td><code>2026-12-21</code> (tarihten sonraki kararları dışlar)</td>
+            </tr>
+            <tr>
+              <td><code>court</code></td>
+              <td>İçtihat aramasını yüksek mahkemeye göre daraltır.</td>
+              <td><code>yargitay</code>, <code>danistay</code>, <code>aym</code></td>
+            </tr>
+            <tr>
+              <td><code>esas_no</code></td>
+              <td>Boşluksuz esas numarasıyla doğrudan karar eşleştirir.</td>
+              <td><code>2024/1120</code></td>
+            </tr>
+            <tr>
+              <td><code>decision_date_from / to</code></td>
+              <td>Gelişmiş Tarih Aralığı bölümünde karar tarihini sınırlar.</td>
+              <td>Başlangıç bitişten büyükse <code>HTTP 400</code> döner.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card full">
+      <h2>4. Çıktı Rozetleri ve Sonuçları Yorumlama Rehberi</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rozet / Alan</th>
+              <th>Görünen Değer</th>
+              <th>Anlamı ve Avukat İçin Yorumu</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge teal">Durum: verified_response</span></td>
+              <td>Doğrulanmış yanıt</td>
+              <td>Sorguyu destekleyen en az bir kilitli <code>chunk_id</code> bulundu ve yanıt yalnızca bu kaynaklara dayandırıldı.</td>
+            </tr>
+            <tr>
+              <td><span class="badge gold">Durum: abstained_draft</span></td>
+              <td>Çekimser taslak</td>
+              <td>İndekste kesin dayanak bulunamadığı için sistem uydurma atıf yapmayı reddetti. Kanun/esas numarası ekleyerek daraltın.</td>
+            </tr>
+            <tr>
+              <td><span class="badge red">KVKK PII Maskelendi</span></td>
+              <td>Maskelenen alan sayısı</td>
+              <td>TCKN, IBAN, telefon ve e-posta verileri retrieve ve yapay zekâ çağrısından önce <code>[TCKN_MASKELENDI]</code> biçiminde gizlendi.</td>
+            </tr>
+            <tr>
+              <td><span class="badge teal">OpenTexture: .saglandi</span></td>
+              <td>Kilitli normatif kural</td>
+              <td>İlgili maddede belirsiz kavram tespit edilmedi; kurallar doğrudan uygulanabilir nitelikte.</td>
+            </tr>
+            <tr>
+              <td><span class="badge gold">OpenTexture: .belirsiz .acikDoku</span></td>
+              <td>Açık dokulu kavram</td>
+              <td><em>Haklı neden, ölçülülük, dürüstlük</em> gibi hâkim takdirine bağlı kavramlar tespit edildi; kesin sonuç yerine takdir alanı şerhi eklendi.</td>
+            </tr>
+            <tr>
+              <td><span class="badge teal">NormRank 1 .. 5</span></td>
+              <td>Kelsen normlar hiyerarşisi</td>
+              <td><code>5</code>: Anayasa/AYM, <code>4</code>: AY m.90/5 Andlaşma, <code>3</code>: Kanun/YİBK/HGK/CGK, <code>2</code>: CBK, <code>1</code>: Yönetmelik/Daire.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Tıklanabilir chunk_id ve Çift-Kaynaklı Denetim Paneli</h3>
+      <ul>
+        <li><strong>chunk_id Kopyalama:</strong> Sağ alttaki her kaynak kartının başlığındaki <code>lean_tr_law:...</code> kimliğine tıklayarak kimliği panoya kopyalayabilir, alt satırdaki <code>Resmî Kaynak</code> bağlantısını açabilirsiniz.</li>
+        <li><strong>Çift-Kaynaklı Denetim Uyarıları:</strong> Sağ üstteki kutu, sorguda geçen kanun numaraları için <code>MevzuatAtifAudit</code> ve <code>TemporalAudit</code> uyarılarını (AYM iptali, mülga atıf, yürürlük boşluğu) listeler.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>5. Sekme 2: Atıf Kilidi &amp; AYM/Mülga Denetçisi</h2>
+      <p>Stüdyo üstündeki ikinci sekmeye geçerek kendi hazırladığınız veya dışarıdan aldığınız bir dilekçe metnini denetleyebilirsiniz (<code>POST /v1/verify-citations</code>):</p>
+      <ol>
+        <li><strong>Metni yapıştırın:</strong> Denetlenecek metin kutusuna dilekçe veya hukuki mütalaa metnini girin; içindeki kanun numaraları otomatik ayıklanır.</li>
+        <li><strong>chunk_id listesini ekleyin:</strong> Virgülle ayrılmış <code>chunk_id</code> listesini girin. Veritabanında karşılığı olmayan her kimlik <code>unverified_chunk_ids</code> olarak kırmızı uyarıyla işaretlenir.</li>
+        <li><strong>Ham JSON:</strong> Geliştirici entegrasyonları için <em>Ham JSON Yanıtı</em> çekmecesini açabilirsiniz.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>6. Model Kaskadı, BYOK, Güvenlik ve Tema</h2>
+      <ul>
+        <li><strong>Sunucu Taraflı Model Kaskadı:</strong> Varsayılan olarak anahtar girmenize gerek yoktur. Sunucu 9 canlı Gemini modeli arasında kota/yoğunluk durumuna göre otomatik geçiş yapar; gerekirse deterministik Sistem-1 taslağı ile $0 maliyetle kesintisiz yanıt verir.</li>
+        <li><strong>BYOK (İsteğe Bağlı Kendi Anahtarınız):</strong> Kendi Gemini anahtarınızı (virgülle birden fazla) girebilirsiniz; anahtar yalnızca tarayıcınızın <code>localStorage</code> alanında tutulur ve <em>Anahtarı Temizle</em> ile silinir.</li>
+        <li><strong>reCAPTCHA v3 Koruması:</strong> Tüm sorgular bot ve kota suistimaline karşı Google reCAPTCHA v3 ile korunur.</li>
+        <li><strong>Açık / Koyu Tema &amp; Dışa Aktarım:</strong> Sağ üstteki <code>Koyu Tema / Açık Tema</code> düğmesi seçiminizi kaydeder. <code>Taslağı .txt İndir</code> ve <code>PDF Yazdır</code> düğmeleri çıktıyı temiz biçimde dışa aktarır.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Mütalai v0.2 &middot; <a href="./index.html">Stüdyo</a> &middot; <a href="./akademik.html">Teknik &amp; Akademik</a> &middot; <a href="https://github.com/pCwOrM/mutalai" target="_blank" rel="noopener noreferrer">pCwOrM/mutalai</a> &middot; ITouch Systems (Cukurova University Technopark) &amp; Av. Murat Emre Özkaya &middot; İletişim: ask@answerr.me
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  function applyTheme(theme) {
+    const t = theme === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem("mutalai_theme", t); } catch (_) {}
+    const btn = $("themeToggleBtn");
+    if (btn) {
+      btn.textContent = t === "dark" ? "Açık Tema" : "Koyu Tema";
+      btn.setAttribute("aria-pressed", t === "dark" ? "true" : "false");
+    }
+  }
+  window.toggleTheme = function () {
+    const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    applyTheme(current === "dark" ? "light" : "dark");
+  };
+  document.addEventListener("DOMContentLoaded", () => {
+    applyTheme(document.documentElement.dataset.theme || "light");
+  });
+})();
+</script>
+</body>
+</html>

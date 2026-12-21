@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mütalai Teknik ve Akademik Mimari | lean-tr-law v0.6.0 &amp; Bounded Legal RAG</title>
+<meta name="description" content="Mütalai teknik ve akademik açıklama: Lean 4 formal doğrulama çekirdeği, 4-değerli OpenTexture mantığı, Kelsen normlar hiyerarşisi, çift-kaynaklı mevzuat denetimi ve sınırlılıklar.">
+<meta property="og:title" content="Mütalai Teknik ve Akademik Mimari">
+<meta property="og:description" content="0 doğrulanmamış atıf toleranslı çift-sistemli (System 1 Formal Kernel + System 2 Bounded RAG) Türk hukuku mimarisi.">
+<meta property="og:url" content="https://mutalai.werr.io/akademik.html">
+<meta property="og:type" content="website">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self';">
+<script>
+(function(){try{var s=localStorage.getItem("mutalai_theme");var t=(s==="dark"||s==="light")?s:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;}catch(_){document.documentElement.dataset.theme="light";}})();
+</script>
+<style>
+  :root,
+  [data-theme="light"] {
+    color-scheme: light;
+    --header-solid: #0d1b3e;
+    --header-bg: linear-gradient(135deg, #0d1b3e 0%, #162a5a 100%);
+    --header-text: #ffffff;
+    --header-sub: #cfd9ee;
+    --header-link: #f8c67c;
+    --gold: #d98218;
+    --teal: #0f766e;
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --surface-2: #f8fafd;
+    --border: #dce3f0;
+    --text: #162238;
+    --heading: #0d1b3e;
+    --muted: #4b5c7a;
+    --link: #163d82;
+    --badge-teal-bg: #eef9f8;
+    --badge-teal-fg: #0f766e;
+    --badge-teal-border: #b8e2de;
+    --badge-gold-bg: #fef6ea;
+    --badge-gold-fg: #92400e;
+    --badge-gold-border: #f2cfa0;
+    --code-bg: #eaf0fa;
+    --code-fg: #0d1b3e;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --header-solid: #090f1d;
+    --header-bg: linear-gradient(135deg, #090f1d 0%, #132244 100%);
+    --header-text: #f8fafc;
+    --header-sub: #cbd5e1;
+    --header-link: #fcd34d;
+    --gold: #f59e0b;
+    --teal: #2dd4bf;
+    --bg: #0b1120;
+    --card: #111a2e;
+    --surface-2: #17233c;
+    --border: #283857;
+    --text: #e6edf7;
+    --heading: #f8fafc;
+    --muted: #9fb0cc;
+    --link: #7dd3fc;
+    --badge-teal-bg: #0f2f2e;
+    --badge-teal-fg: #5eead4;
+    --badge-teal-border: #115e59;
+    --badge-gold-bg: #36250b;
+    --badge-gold-fg: #fcd34d;
+    --badge-gold-border: #78350f;
+    --code-bg: #1c2b48;
+    --code-fg: #93c5fd;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.62;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body, .card, .nav-link, .theme-toggle { transition: none !important; }
+  }
+  code {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.86em;
+    overflow-wrap: anywhere;
+  }
+  header {
+    background-color: var(--header-solid);
+    background-image: var(--header-bg);
+    color: var(--header-text);
+    border-bottom: 4px solid var(--gold);
+    padding: 18px 20px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+  .top-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .brand h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.3px; }
+  .pill {
+    display: inline-block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(217,130,24,0.2);
+    color: #f8c67c;
+    border: 1px solid rgba(217,130,24,0.5);
+  }
+  .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .theme-toggle {
+    background: rgba(255,255,255,0.12);
+    color: #ffffff;
+    border: 1px solid rgba(255,255,255,0.32);
+    border-radius: 8px;
+    padding: 8px 13px;
+    min-height: 40px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+  }
+  .theme-toggle:hover { background: rgba(255,255,255,0.2); }
+  .sub { margin: 6px 0 0 0; font-size: 0.92rem; color: var(--header-sub); }
+  .site-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 6px 13px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+  .nav-link:hover { background: rgba(255,255,255,0.2); }
+  .nav-link.active {
+    background: rgba(255,255,255,0.2);
+    border-color: var(--gold);
+    color: #ffffff;
+  }
+  main { margin: 18px auto 28px auto; }
+  .doc-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .card {
+    min-width: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .card.full { grid-column: 1 / -1; }
+  .card h2 {
+    margin: 0 0 10px 0;
+    font-size: 1.08rem;
+    color: var(--heading);
+    border-left: 4px solid var(--gold);
+    padding-left: 10px;
+  }
+  .card h3 {
+    margin: 14px 0 6px 0;
+    font-size: 0.95rem;
+    color: var(--heading);
+  }
+  p, li { font-size: 0.92rem; color: var(--text); margin: 6px 0; }
+  ul, ol { padding-left: 20px; margin: 6px 0; }
+  a { color: var(--link); }
+  .badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    margin: 0 4px 4px 0;
+  }
+  .badge.teal { background: var(--badge-teal-bg); color: var(--badge-teal-fg); border: 1px solid var(--badge-teal-border); }
+  .badge.gold { background: var(--badge-gold-bg); color: var(--badge-gold-fg); border: 1px solid var(--badge-gold-border); }
+  .arch-flow {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .arch-step {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--teal);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .arch-step.gold { border-top-color: var(--gold); }
+  .arch-step strong { display: block; color: var(--heading); font-size: 0.86rem; margin-bottom: 4px; }
+  .arch-step span { font-size: 0.82rem; color: var(--text); }
+  .table-wrap { max-width: 100%; overflow-x: auto; margin-top: 8px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 9px 11px;
+    text-align: left;
+    vertical-align: top;
+    color: var(--text);
+  }
+  th {
+    background: var(--surface-2);
+    color: var(--heading);
+    font-weight: 700;
+  }
+  .code-block {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: Consolas, monospace;
+    font-size: 0.82rem;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  footer {
+    text-align: center;
+    padding: 16px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+  }
+  footer a { color: var(--link); font-weight: 600; text-decoration: none; }
+  @media (max-width: 860px) {
+    .doc-grid { grid-template-columns: 1fr; }
+    .arch-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 520px) {
+    .arch-flow { grid-template-columns: 1fr; }
+  }
+  @media print {
+    header, footer { display: none !important; }
+    body { background: #fff !important; color: #111 !important; }
+    .card { background: #fff !important; color: #111 !important; border: 1px solid #ccc; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="top-row">
+      <div class="brand">
+        <h1>Mütalai</h1>
+        <span class="pill">Teknik &amp; Akademik Mimari &middot; v0.2</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()" aria-pressed="false">Koyu Tema</button>
+        <a href="https://pcworm.github.io/lean-tr-law/" target="_blank" rel="noopener noreferrer" style="color:var(--header-link);text-decoration:none;font-weight:700;font-size:0.84rem;">lean-tr-law Stüdyo &rarr;</a>
+      </div>
+    </div>
+    <p class="sub">Biçimsel Doğrulamalı (System 1) ve Sınırlandırılmış RAG (System 2) Türk Hukuku Mimarisi.</p>
+    <nav class="site-nav" aria-label="Sayfa gezintisi">
+      <a class="nav-link" href="./index.html">Stüdyo</a>
+      <a class="nav-link" href="./kilavuz.html">Kullanım Kılavuzu</a>
+      <a class="nav-link active" href="./akademik.html">Teknik &amp; Akademik</a>
+      <a class="nav-link" href="https://pcworm.github.io/lean-tr-law/" target="_blank" rel="noopener noreferrer">lean-tr-law Stüdyo &#8599;</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="doc-grid">
+    <section class="card full">
+      <h2>1. Özet ve Problem Tanımı</h2>
+      <p>Genel amaçlı büyük dil modelleri (LLM), hukuk alanında üç yapısal hata üretmeye eğilimlidir: (i) var olmayan kanun veya yargı kararı uydurma (citation hallucination), (ii) olay tarihinde henüz yürürlüğe girmemiş veya iptal edilmiş normları karıştırma (temporal leakage) ve (iii) <em>haklı neden</em>, <em>ölçülülük</em> gibi açık dokulu (open-textured) hukuki kavramları ikili kesin ihlale indirgeme.</p>
+      <p><strong>Mütalai</strong>, bu üç riski <strong>0 doğrulanmamış atıf toleransı</strong> ilkesiyle ele alır. Üretim hattı, biçimsel olarak Lean 4 ile kanıtlanmış normatif çekirdeği (<code>lean-tr-law v0.6.0</code>) deterministik veritabanı kısıtları ve çok-modelli LLM kaskadıyla birleştirir. Doğrulanmış <code>chunk_id</code> bulunamadığında sistem tahmin yürütmek yerine <code>abstained_draft</code> durumuna çekilir.</p>
+    </section>
+
+    <section class="card full">
+      <h2>2. Çift-Sistemli Mimari (System 1 Formal Kernel &times; System 2 Bounded RAG)</h2>
+      <div class="arch-flow">
+        <div class="arch-step">
+          <strong>1. KVKK &amp; Güvenlik Kapısı</strong>
+          <span>Google reCAPTCHA v3, IP hız sınırı (30 req/60sn) ve LLM öncesi deterministik TCKN/IBAN/telefon/e-posta maskeleme.</span>
+        </div>
+        <div class="arch-step gold">
+          <strong>2. Zamansal &amp; Hiyerarşik Retrieval</strong>
+          <span><code>effective_from &lt;= as_of_date</code>, <code>decision_date &lt;= as_of_date</code>, Kelsen <code>NormRank</code> (1..5) ve AYM m.153/3 erteleme kontrolü.</span>
+        </div>
+        <div class="arch-step">
+          <strong>3. System 1 Biçimsel Çekirdek</strong>
+          <span><code>lean-tr-law v0.6.0</code>: 41 Core Lean 4 modülü, 527 teorem, 30/30 negatif kontrol, <code>0 sorry</code>, 4-değerli Kleene/OpenTexture mantığı.</span>
+        </div>
+        <div class="arch-step gold">
+          <strong>4. Sınırlandırılmış Üretim</strong>
+          <span>9-modelli Gemini + OpenRouter <code>:free</code> + deterministik Sistem-1 düşüşü. Yalnızca getirilen <code>chunk_id</code> kümesine atıf izni.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. 4-Değerli OpenTexture ve Kelsen Normlar Hiyerarşisi</h2>
+      <p>H.L.A. Hart ve Hans Kelsen çizgisini izleyen çekirdek, hukuk normlarını katmanlı biçimde modeller:</p>
+      <ul>
+        <li><strong>4-Değerli Kleene/OpenTexture Mantığı:</strong> <code>.saglandi</code> (kesin sağlandı), <code>.ihlal</code> (kesin ihlal), <code>.belirsiz .acikDoku</code> (hâkim takdir alanı gerektiren açık doku) ve <code>.belirsiz .eksikOlgu</code> (yetersiz delil/olgusal boşluk).</li>
+        <li><strong>Kelsen NormRank Sıralaması:</strong> Anayasa ve AYM normları (<code>5</code>) &gt; AY m.90/5 uluslararası andlaşmalar (<code>4</code>) &gt; Kanun, YİBK, HGK, CGK (<code>3</code>) &gt; Cumhurbaşkanlığı Kararnamesi (<code>2</code>) &gt; Yönetmelik ve Daire kararları (<code>1</code>).</li>
+        <li><strong>Anayasa m.153/3 Erteleme Penceresi:</strong> AYM iptal kararının Resmî Gazete yayımından sonra verilen erteleme süresi (<code>aym_deferral_until</code>) boyunca hükmün geçici yürürlüğü korunur.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>4. Çift-Kaynaklı Mevzuat Denetimi (Dual-Corpus Audit)</h2>
+      <p>Atıf güvenilirliği iki bağımsız açık kaynak mevzuat derlemiyle çapraz denetlenir ve <code>citation_audit_flags</code> tablosunda indekslenir:</p>
+      <ul>
+        <li><strong><code>eonurk/TR-law</code> (MIT):</strong> <code>mevzuat.gov.tr</code> atıf grafiği üzerinden kırık atıf ve AYM iptali bulguları (<code>MevzuatAtifAudit.lean</code>).</li>
+        <li><strong><code>lexifina/turkey-law</code> (CC0-1.0):</strong> Git-sürümlü mevzuat tarihçesi üzerinden yürürlük ve zamansal boşluk kayıtları (<code>TemporalAudit.lean</code>).</li>
+      </ul>
+      <p>Hem <code>POST /v1/ask</code> hem de <code>POST /v1/verify-citations</code> uç noktaları yanıtla birlikte ilgili kanunlara ait tüm denetim uyarılarını döndürür.</p>
+    </section>
+
+    <section class="card full">
+      <h2>5. Veri Şeması, Doğrulama Protokolü ve Açık Bilim</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Katman / Bileşen</th>
+              <th>Doğrulama Ölçütü</th>
+              <th>Durum / Lisans</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Biçimsel Çekirdek (<code>lean-tr-law</code>)</td>
+              <td>41 Core Lean 4 modülü, 527 teorem, 30/30 negatif kontrol, <code>#print axioms</code>, <code>0 sorry</code></td>
+              <td><span class="badge teal">Apache-2.0</span></td>
+            </tr>
+            <tr>
+              <td>Veri &amp; Kriptografik Bütünlük</td>
+              <td>Her <code>legal_chunks</code> satırı tekil <code>chunk_id</code> + <code>checksum_sha256</code> ile kilitli (PostgreSQL + pgvector + GIN FTS)</td>
+              <td><span class="badge teal">5846 FSEK m.31</span></td>
+            </tr>
+            <tr>
+              <td>API &amp; Güvenlik (<code>mutalai-api v0.2.4</code>)</td>
+              <td>Supabase Edge Function (Deno), KVKK PII maskeleme, IP rate limit, reCAPTCHA v3, 9-modelli Gemini kaskadı</td>
+              <td><span class="badge teal">Apache-2.0</span></td>
+            </tr>
+            <tr>
+              <td>Arayüz &amp; Erişilebilirlik Testleri</td>
+              <td>Playwright E2E, 4 ekran boyutu (<code>360px..1280px</code>), Light/Dark WCAG AA (&ge; 4.5:1) kontrast</td>
+              <td><span class="badge gold">CI Doğrulamalı</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>6. Sınırlılıklar ve Etik Çerçeve (Limitations &amp; Scope)</h2>
+      <ul>
+        <li><strong>İndeks Kapsamı:</strong> Çekirdek veritabanı şu aşamada doğrulanmış çekirdek mevzuat ve yüksek yargı kararlarını (48 <code>chunk_id</code>, 29 denetim bayrağı) kapsar; kapsanmayan sorularda <code>abstained_draft</code> döner.</li>
+        <li><strong>İnsan Denetimi Zorunluluğu:</strong> Tüm çıktılar <code>requires_human_review = true</code> bayrağıyla üretilir. Mütalai bir karar destek ve doğrulama aracıdır; avukatlık hizmeti veya bağlayıcı hukuki mütalaa yerine geçmez.</li>
+        <li><strong>Açık Bilim ve Tekrarlanabilirlik:</strong> Kaynak kodlar, Lean 4 ispatları ve uçtan uca Playwright testleri açık kaynak olarak yayımlanmaktadır; bağımsız inceleme ve yanlışlama testlerine açıktır.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>7. Akademik Atıf ve Künye (BibTeX)</h2>
+      <p><strong>Proje ve Teknik Mimari:</strong> ITouch Systems (Cukurova University Technopark): Volkan Dagli &amp; Av. Murat Emre Özkaya. İletişim: <code>ask@answerr.me</code></p>
+      <pre class="code-block">@software{mutalai_2026,
+  author       = {Dagli, Volkan and Ozkaya, Atty. Murat Emre},
+  title        = {{Mutalai: Verified Turkish Statutory \&amp; Case-Law Legal RAG Studio}},
+  year         = {2026},
+  version      = {0.2.4},
+  organization = {ITouch Systems (Cukurova University Technopark)},
+  url          = {https://mutalai.werr.io},
+  license      = {Apache-2.0}
+}</pre>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Mütalai v0.2 &middot; <a href="./index.html">Stüdyo</a> &middot; <a href="./kilavuz.html">Kullanım Kılavuzu</a> &middot; <a href="https://github.com/pCwOrM/mutalai" target="_blank" rel="noopener noreferrer">pCwOrM/mutalai</a> &middot; ITouch Systems (Cukurova University Technopark) &amp; Av. Murat Emre Özkaya &middot; İletişim: ask@answerr.me
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  function applyTheme(theme) {
+    const t = theme === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem("mutalai_theme", t); } catch (_) {}
+    const btn = $("themeToggleBtn");
+    if (btn) {
+      btn.textContent = t === "dark" ? "Açık Tema" : "Koyu Tema";
+      btn.setAttribute("aria-pressed", t === "dark" ? "true" : "false");
+    }
+  }
+  window.toggleTheme = function () {
+    const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    applyTheme(current === "dark" ? "light" : "dark");
+  };
+  document.addEventListener("DOMContentLoaded", () => {
+    applyTheme(document.documentElement.dataset.theme || "light");
+  });
+})();
+</script>
+</body>
+</html>
