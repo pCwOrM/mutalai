@@ -33,6 +33,7 @@ def target_url() -> Iterator[str]:
         httpd.shutdown()
 
 
+@pytest.mark.parametrize("theme", ["light", "dark"])
 @pytest.mark.parametrize(
     "label,vp",
     [
@@ -42,10 +43,11 @@ def target_url() -> Iterator[str]:
         ("desktop_1280", {"width": 1280, "height": 900}),
     ],
 )
-def test_responsive_layout_ux_and_zero_errors(target_url: str, label: str, vp: dict[str, int]) -> None:
+def test_responsive_layout_ux_and_zero_errors(target_url: str, theme: str, label: str, vp: dict[str, int]) -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         ctx = browser.new_context(viewport=vp)
+        ctx.add_init_script(f"localStorage.setItem('mutalai_theme', '{theme}');")
         page = ctx.new_page()
 
         console_errors: list[str] = []
@@ -58,6 +60,7 @@ def test_responsive_layout_ux_and_zero_errors(target_url: str, label: str, vp: d
             "() => (document.getElementById('healthPill')?.textContent || '').includes('Supabase Aktif')",
             timeout=20000,
         )
+        assert page.evaluate("() => document.documentElement.dataset.theme") == theme
 
         ux = page.evaluate(
             """() => {
@@ -79,12 +82,136 @@ def test_responsive_layout_ux_and_zero_errors(target_url: str, label: str, vp: d
               return {sw, iw, overflow: sw > iw + 1, smallBtns, smallInputs};
             }"""
         )
-        assert not ux["overflow"], f"{label} horizontal overflow: {ux['sw']} > {ux['iw']}"
-        assert ux["smallBtns"] == [], f"{label} touch targets < 36px: {ux['smallBtns']}"
-        assert ux["smallInputs"] == [], f"{label} inputs < 16px font-size: {ux['smallInputs']}"
+        assert not ux["overflow"], f"{theme}/{label} horizontal overflow: {ux['sw']} > {ux['iw']}"
+        assert ux["smallBtns"] == [], f"{theme}/{label} touch targets < 36px: {ux['smallBtns']}"
+        assert ux["smallInputs"] == [], f"{theme}/{label} inputs < 16px font-size: {ux['smallInputs']}"
         assert r"\$0" not in page.locator("body").inner_text()
-        assert console_errors == [], f"{label} console errors: {console_errors}"
-        assert page_errors == [], f"{label} page errors: {page_errors}"
+        assert console_errors == [], f"{theme}/{label} console errors: {console_errors}"
+        assert page_errors == [], f"{theme}/{label} page errors: {page_errors}"
+        ctx.close()
+        browser.close()
+
+
+def test_theme_toggle_persistence_and_wcag_contrast(target_url: str) -> None:
+    contrast_js = """(selectors) => {
+      function parseRgb(str) {
+        const m = str.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?\\)/);
+        if (!m) return null;
+        return {r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4]};
+      }
+      function blend(fg, bg) {
+        const a = fg.a;
+        return {
+          r: Math.round(fg.r * a + bg.r * (1 - a)),
+          g: Math.round(fg.g * a + bg.g * (1 - a)),
+          b: Math.round(fg.b * a + bg.b * (1 - a)),
+          a: 1,
+        };
+      }
+      function effectiveBg(el) {
+        const layers = [];
+        let cur = el;
+        while (cur && cur.nodeType === 1) {
+          const c = parseRgb(getComputedStyle(cur).backgroundColor);
+          if (c && c.a > 0) layers.push(c);
+          cur = cur.parentElement;
+        }
+        let acc = {r: 255, g: 255, b: 255, a: 1};
+        for (let i = layers.length - 1; i >= 0; i--) {
+          acc = layers[i].a >= 0.999 ? layers[i] : blend(layers[i], acc);
+        }
+        return acc;
+      }
+      function lum(c) {
+        const s = [c.r, c.g, c.b].map(v => {
+          v /= 255;
+          return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2];
+      }
+      function ratio(fg, bg) {
+        const l1 = lum(fg), l2 = lum(bg);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+      const failures = [];
+      for (const sel of selectors) {
+        document.querySelectorAll(sel).forEach(el => {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) return;
+          const st = getComputedStyle(el);
+          if (st.visibility === 'hidden' || st.display === 'none') return;
+          const fg = parseRgb(st.color);
+          if (!fg) return;
+          const bg = effectiveBg(el);
+          const cr = ratio(fg, bg);
+          if (cr < 4.5) {
+            failures.push({sel, txt: (el.innerText || el.value || '').slice(0, 30), cr: +cr.toFixed(2), fg: st.color, bg: `rgb(${bg.r},${bg.g},${bg.b})`});
+          }
+        });
+      }
+      return failures;
+    }"""
+
+    selectors = [
+        ".kpi .v", ".kpi .l", ".card h2", "label", "textarea", "input", "select",
+        ".tab-btn", ".btn", ".chip", ".out-pre", ".badge", ".chunk-id-btn",
+        ".chunk-content", ".warn-item", "footer", "footer a", "#themeToggleBtn",
+    ]
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        ctx = browser.new_context(viewport={"width": 375, "height": 812})
+        ctx.add_init_script("if (!localStorage.getItem('mutalai_theme')) localStorage.setItem('mutalai_theme', 'light');")
+        page = ctx.new_page()
+
+        page.goto(target_url, wait_until="networkidle")
+        page.wait_for_function(
+            "() => (document.getElementById('healthPill')?.textContent || '').includes('Supabase Aktif')",
+            timeout=20000,
+        )
+
+        # Toggle light -> dark and verify persistence across reload
+        assert page.evaluate("() => document.documentElement.dataset.theme") == "light"
+        assert page.locator("#themeToggleBtn").inner_text().strip() == "Koyu Tema"
+        page.locator("#themeToggleBtn").click()
+        assert page.evaluate("() => document.documentElement.dataset.theme") == "dark"
+        assert page.locator("#themeToggleBtn").inner_text().strip() == "Açık Tema"
+
+        page.reload(wait_until="networkidle")
+        assert page.evaluate("() => document.documentElement.dataset.theme") == "dark"
+
+        # Populate live results (citations, audit warnings, badges)
+        page.locator("button.chip:has-text('İş Kanunu 4857 + PII Testi')").click()
+        page.locator("#runAskBtn").click()
+        page.wait_for_function(
+            "() => (document.getElementById('statusBadges')?.textContent || '').includes('verified_response')",
+            timeout=20000,
+        )
+
+        dark_failures = page.evaluate(contrast_js, selectors)
+        assert dark_failures == [], f"Dark theme WCAG AA contrast failures (< 4.5): {dark_failures}"
+
+        # Switch back to light and check contrast on the same populated DOM
+        page.locator("#themeToggleBtn").click()
+        assert page.evaluate("() => document.documentElement.dataset.theme") == "light"
+        page.wait_for_timeout(300)
+        light_failures = page.evaluate(contrast_js, selectors)
+        assert light_failures == [], f"Light theme WCAG AA contrast failures (< 4.5): {light_failures}"
+
+        # Also check Tab 2 in both themes
+        page.locator("button.tab-btn:has-text('Atıf Kilidi')").click()
+        page.locator("#runVerifyBtn").click()
+        page.wait_for_function(
+            "() => (document.getElementById('verifyVisual')?.textContent || '').includes('Doğrulanmamış Atıf Tespit Edildi')",
+            timeout=20000,
+        )
+        tab2_light = page.evaluate(contrast_js, selectors)
+        assert tab2_light == [], f"Tab 2 Light contrast failures: {tab2_light}"
+        page.locator("#themeToggleBtn").click()
+        page.wait_for_timeout(300)
+        tab2_dark = page.evaluate(contrast_js, selectors)
+        assert tab2_dark == [], f"Tab 2 Dark contrast failures: {tab2_dark}"
+
         ctx.close()
         browser.close()
 
