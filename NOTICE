@@ -1,10 +1,10 @@
-Mütalai v0.2
+Mütalai v0.3
 Copyright 2026 ITouch Systems (Cukurova University Technopark)
 Contact: ask@answerr.me
 
 Project & Technical Architecture:
 - ITouch Systems (Cukurova University Technopark)
-- Atty. Murat Emre Ozkaya (Mütalai v0.2 Legal RAG Architecture)
+- Atty. Murat Emre Ozkaya (Mütalai v0.3 Legal RAG Architecture)
 
 License:
 - Source code and web studio: Apache License, Version 2.0 (see LICENSE).
@@ -17,4 +17,4 @@ Upstream Attributions:
 2. eonurk/TR-law (MIT License, Copyright (c) 2026 E O Karakaslar): Consolidated
    mevzuat.gov.tr citation graph and AYM-annulled / broken-reference findings.
 3. lexifina/turkey-law (CC0-1.0 Public Domain + FSEK Art. 31): Git-versioned Turkish
-   statutory history and temporal vulnerability findings.
+   statutory corpus (1,013 in-force acts / 36,954 article chunks) and temporal vulnerability findings.

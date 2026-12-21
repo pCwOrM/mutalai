@@ -4,7 +4,7 @@
 **Çekirdek Kanıt Motoru:** [`pCwOrM/lean-tr-law` v0.6.0](https://github.com/pCwOrM/lean-tr-law) (`41` Core Lean 4 modülü · `527` teorem · `30/30` negatif kontrol · `0 sorry`)
 
 ## Temel Mimari İlke: `0` Doğrulanmamış Atıf Toleransı
-Her mevzuat ve içtihat satırı tekil `chunk_id` (`lean_tr_law:...`) ve `checksum_sha256` doğrulamasından geçer. Doğrulanmış kaynak bulunmadığında sistem uydurma atıf yerine `abstained_draft` (çekimser taslak) üretir ve `requires_human_review = true` zorunlu avukat onayı bayrağı döner.
+Her mevzuat ve içtihat satırı tekil `chunk_id` (`lean_tr_law:...` / `lexifina_tr_law:...`) ve `checksum_sha256` doğrulamasından geçer. Doğrulanmış kaynak bulunmadığında sistem uydurma atıf yerine `abstained_draft` (çekimser taslak) üretir ve `requires_human_review = true` zorunlu avukat onayı bayrağı döner.
 
 ## $0/Ay Ücretsiz Üretim Mimarisi
 - **Ön Yüz (UI):** GitHub Pages (`mutalai.werr.io`, Cloudflare DNS CNAME, Açık/Koyu tema, [Kullanım Kılavuzu](https://mutalai.werr.io/kilavuz.html), [Teknik & Akademik](https://mutalai.werr.io/akademik.html))
