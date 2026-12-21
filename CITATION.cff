@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use Mütalai, please cite it using the metadata below."
 title: "Mutalai: Verified Turkish Statutory & Case-Law Legal RAG Studio"
-version: "0.2.0"
+version: "0.3.0"
 date-released: "2026-12-21"
 license: Apache-2.0
 repository-code: "https://github.com/pCwOrM/mutalai"
