@@ -8,6 +8,208 @@ const CORS_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
 };
 
+const GEMINI_FALLBACK_CHAIN = [
+  "gemini-3-flash-preview",
+  "gemini-3.1-flash-lite-preview",
+  "gemini-3.1-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-3.5-flash",
+  "gemini-2.5-flash",
+  "gemini-flash-lite-latest",
+  "gemini-flash-latest",
+];
+
+const OPENROUTER_FALLBACK_CHAIN = [
+  "google/gemini-2.5-flash:free",
+  "deepseek/deepseek-r1:free",
+  "meta-llama/llama-3.3-70b-instruct:free",
+  "qwen/qwen3-32b:free",
+  "openrouter/auto",
+];
+
+const QUOTA_COOLDOWN_MS = 180_000;
+const AUTH_COOLDOWN_MS = 600_000;
+const ATTEMPT_TIMEOUT_MS = 10_000;
+const RETRYABLE_HTTP = new Set([404, 429, 500, 502, 503, 504]);
+
+const cooldowns = new Map<string, number>();
+
+function keyFingerprint(key: string): string {
+  const k = key.trim();
+  return k.length > 6 ? `...${k.slice(-6)}` : "***";
+}
+
+function isCooledDown(key: string, model?: string): boolean {
+  const now = Date.now();
+  const fp = keyFingerprint(key);
+  const slots = model ? [fp, `${fp}::${model}`] : [fp];
+  for (const slot of slots) {
+    const until = cooldowns.get(slot);
+    if (until !== undefined) {
+      if (until > now) return true;
+      cooldowns.delete(slot);
+    }
+  }
+  return false;
+}
+
+function markCooldown(key: string, model: string | undefined, durationMs: number): void {
+  const fp = keyFingerprint(key);
+  const slot = model ? `${fp}::${model}` : fp;
+  cooldowns.set(slot, Date.now() + durationMs);
+}
+
+function orderedKeys(keys: string[], model: string): string[] {
+  const healthy: string[] = [];
+  const cooled: string[] = [];
+  for (const raw of keys) {
+    const k = raw.trim();
+    if (!k) continue;
+    if (isCooledDown(k, model)) cooled.push(k);
+    else healthy.push(k);
+  }
+  return [...healthy, ...cooled];
+}
+
+function parseKeys(...sources: Array<string | null | undefined>): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const src of sources) {
+    if (!src) continue;
+    for (const part of src.split(",")) {
+      const k = part.trim();
+      if (k && !seen.has(k)) {
+        seen.add(k);
+        out.push(k);
+      }
+    }
+  }
+  return out;
+}
+
+interface CascadeAttempt {
+  provider: string;
+  model: string;
+  status: number;
+}
+
+interface CascadeResult {
+  text: string;
+  source: "gemini_cascade" | "openrouter_cascade" | "system1_deterministic_fallback";
+  model: string;
+  attempts: CascadeAttempt[];
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = ATTEMPT_TIMEOUT_MS): Promise<Response> {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: ac.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function runCascade(
+  prompt: string,
+  geminiKeys: string[],
+  openRouterKey: string | null,
+): Promise<CascadeResult> {
+  const attempts: CascadeAttempt[] = [];
+  const deadKeys = new Set<string>();
+
+  // 1) Multi-key / multi-model Gemini fallback cascade
+  if (geminiKeys.length > 0) {
+    for (const model of GEMINI_FALLBACK_CHAIN) {
+      for (const key of orderedKeys(geminiKeys, model)) {
+        if (deadKeys.has(key)) continue;
+        try {
+          const res = await fetchWithTimeout(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ role: "user", parts: [{ text: prompt }] }],
+                generationConfig: { temperature: 0.15, maxOutputTokens: 900 },
+              }),
+            },
+          );
+          attempts.push({ provider: "gemini", model, status: res.status });
+          if (res.ok) {
+            const gJson = await res.json();
+            const text = gJson?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+            if (text) {
+              return { text, source: "gemini_cascade", model, attempts };
+            }
+          } else if (res.status === 429) {
+            markCooldown(key, model, QUOTA_COOLDOWN_MS);
+          } else if (res.status === 400 || res.status === 401 || res.status === 403) {
+            // Invalid or unauthorized key: cool down & skip remaining models for this key immediately
+            markCooldown(key, undefined, AUTH_COOLDOWN_MS);
+            deadKeys.add(key);
+          } else if (!RETRYABLE_HTTP.has(res.status)) {
+            markCooldown(key, model, QUOTA_COOLDOWN_MS);
+          }
+        } catch {
+          attempts.push({ provider: "gemini", model, status: 504 });
+        }
+      }
+    }
+  }
+
+  // 2) OpenRouter :free fallback cascade
+  if (openRouterKey && openRouterKey.trim()) {
+    const orKey = openRouterKey.trim();
+    for (const model of OPENROUTER_FALLBACK_CHAIN) {
+      if (isCooledDown(orKey, model)) continue;
+      try {
+        const res = await fetchWithTimeout(
+          "https://openrouter.ai/api/v1/chat/completions",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${orKey}`,
+              "HTTP-Referer": "https://mutalai.werr.io",
+              "X-Title": "Mutalai Legal RAG",
+            },
+            body: JSON.stringify({
+              model,
+              messages: [{ role: "user", content: prompt }],
+              temperature: 0.15,
+              max_tokens: 900,
+            }),
+          },
+        );
+        attempts.push({ provider: "openrouter", model, status: res.status });
+        if (res.ok) {
+          const oJson = await res.json();
+          const text = oJson?.choices?.[0]?.message?.content?.trim() || "";
+          if (text) {
+            return { text, source: "openrouter_cascade", model, attempts };
+          }
+        } else if (res.status === 429) {
+          markCooldown(orKey, model, QUOTA_COOLDOWN_MS);
+        } else if (res.status === 401 || res.status === 403) {
+          markCooldown(orKey, undefined, AUTH_COOLDOWN_MS);
+          break;
+        }
+      } catch {
+        attempts.push({ provider: "openrouter", model, status: 504 });
+      }
+    }
+  }
+
+  // 3) Guaranteed deterministic System-1 fallback (never drops)
+  return {
+    text: "",
+    source: "system1_deterministic_fallback",
+    model: "lean-tr-law-system1",
+    attempts,
+  };
+}
+
 const OPEN_TEXTURE_TERMS = [
   "haklı neden", "hakli neden", "ölçülülük", "olcululuk", "dürüstlük", "durustluk",
   "makul", "iyiniyet", "iyi niyet", "orantılı", "orantili", "gerektirdiği ölçüde",
@@ -67,6 +269,9 @@ Deno.serve(async (req: Request) => {
   }
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
+  const serverGeminiKeys = parseKeys(Deno.env.get("GEMINI_API_KEYS"), Deno.env.get("GEMINI_API_KEY"));
+  const serverOpenRouterKey = Deno.env.get("OPENROUTER_API_KEY")?.trim() || null;
+
   // GET /v1/health
   if (req.method === "GET" && (path === "/" || path === "/v1/health")) {
     const [chunksRes, flagsRes] = await Promise.all([
@@ -76,11 +281,17 @@ Deno.serve(async (req: Request) => {
     return jsonResp({
       status: "ok",
       service: "mutalai-api",
-      version: "0.2.0",
+      version: "0.2.1",
       kernel: "lean-tr-law v0.6.0 (41 modules, 527 theorems, 30/30 NCs, 0 sorry)",
       verified_chunks: chunksRes.count ?? 0,
       audit_flags: flagsRes.count ?? 0,
       zero_unverified_citation_tolerance: true,
+      gemini_cascade_models: GEMINI_FALLBACK_CHAIN.length,
+      openrouter_cascade_models: OPENROUTER_FALLBACK_CHAIN.length,
+      server_keys_configured: {
+        gemini: serverGeminiKeys.length > 0,
+        openrouter: Boolean(serverOpenRouterKey),
+      },
     });
   }
 
@@ -229,6 +440,7 @@ Deno.serve(async (req: Request) => {
           verdict: ".belirsiz .eksikOlgu",
           note: "Doğrulanmış mevzuat/içtihat indeksinde bu sorguyu destekleyen yeterli chunk_id bulunamadı; uydurma atıf engellendi (abstained_draft).",
         },
+        llm_cascade: { source: "system1_deterministic_fallback", model: "lean-tr-law-system1", attempts: [] },
         answer: mode === "safe_petition_draft"
           ? "ÇEKİMSER TASLAK (abstained_draft): Mevcut doğrulanmış kaynak kümesinde talebinizi destekleyen kesin mevzuat/içtihat parçası bulunamadı. Lütfen ilgili kanun numarasını, esas numarasını veya somut evrak bilgilerini ekleyerek tekrar sorgulayın."
           : "Mevcut doğrulanmış mevzuat ve içtihat indeksinde bu soruya kesin dayanak oluşturacak chunk_id eşleşmesi bulunamadı. Sıfır doğrulanmamış atıf ilkesi gereği yanıt verilmedi.",
@@ -238,35 +450,27 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Build deterministic verified answer or safe petition draft (plus optional BYOK Gemini synthesis)
-    let answer = "";
-    const geminiKey = req.headers.get("x-gemini-key")?.trim();
-    if (geminiKey) {
-      try {
-        const ctx = scored.map((c: any) => `[${c.chunk_id}] (NormRank=${c.norm_rank}, SHA256=${c.checksum_sha256.slice(0, 12)})\n${c.title}\n${c.content}`).join("\n\n");
-        const sysPrompt = mode === "safe_petition_draft"
-          ? "Sen Türk hukuku güvenli dilekçe asistanı Mütalai'sin. YALNIZCA aşağıda verilen doğrulanmış [chunk_id] kaynaklarını kullan. Liste dışından tek bir kanun veya içtihat uydurma. Her hukuki iddianın yanına [chunk_id] ekle. Eksik evraklar için [EKSİK EVRAK ŞERHİ] bırak."
-          : "Sen Türk hukuku doğrulama asistanı Mütalai'sin. YALNIZCA aşağıda verilen doğrulanmış [chunk_id] kaynaklarını kullan. Liste dışından atıf uydurma. Her hükmün yanında [chunk_id] belirt.";
-        const gRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ role: "user", parts: [{ text: `${sysPrompt}\n\nSORGU (PII MASKELİ): ${masked}\n\nDOĞRULANMIŞ KAYNAKLAR:\n${ctx}` }] }],
-              generationConfig: { temperature: 0.15, maxOutputTokens: 900 },
-            }),
-          }
-        );
-        if (gRes.ok) {
-          const gJson = await gRes.json();
-          answer = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        }
-      } catch {
-        // Silent deterministic fallback
-      }
+    // Resilient WerrOzan multi-key / multi-model Gemini + OpenRouter :free cascade
+    const reqGeminiKeys = parseKeys(req.headers.get("x-gemini-key"), ...serverGeminiKeys);
+    const reqOpenRouterKey = req.headers.get("x-openrouter-key")?.trim() || serverOpenRouterKey;
+
+    let cascade: CascadeResult = {
+      text: "",
+      source: "system1_deterministic_fallback",
+      model: "lean-tr-law-system1",
+      attempts: [],
+    };
+
+    if (reqGeminiKeys.length > 0 || reqOpenRouterKey) {
+      const ctx = scored.map((c: any) => `[${c.chunk_id}] (NormRank=${c.norm_rank}, SHA256=${c.checksum_sha256.slice(0, 12)})\n${c.title}\n${c.content}`).join("\n\n");
+      const sysPrompt = mode === "safe_petition_draft"
+        ? "Sen Türk hukuku güvenli dilekçe asistanı Mütalai'sin. YALNIZCA aşağıda verilen doğrulanmış [chunk_id] kaynaklarını kullan. Liste dışından tek bir kanun veya içtihat uydurma. Her hukuki iddianın yanına [chunk_id] ekle. Eksik evraklar için [EKSİK EVRAK ŞERHİ] bırak."
+        : "Sen Türk hukuku doğrulama asistanı Mütalai'sin. YALNIZCA aşağıda verilen doğrulanmış [chunk_id] kaynaklarını kullan. Liste dışından atıf uydurma. Her hükmün yanında [chunk_id] belirt.";
+      const fullPrompt = `${sysPrompt}\n\nSORGU (PII MASKELİ): ${masked}\n\nDOĞRULANMIŞ KAYNAKLAR:\n${ctx}`;
+      cascade = await runCascade(fullPrompt, reqGeminiKeys, reqOpenRouterKey);
     }
 
+    let answer = cascade.text;
     if (!answer) {
       if (mode === "safe_petition_draft") {
         const bullets = scored.map((c: any) => `- [${c.chunk_id}] ${c.title}: "${c.content}"`).join("\n");
@@ -294,6 +498,11 @@ Deno.serve(async (req: Request) => {
       open_texture: openTextureHits.length > 0
         ? { verdict: ".belirsiz .acikDoku", terms: openTextureHits, note: "Açık dokulu kavramlar (haklı neden, ölçülülük vb.) kesin ihlale indirgenmez; hâkim takdir alanı şerhi eklenmiştir." }
         : { verdict: ".saglandi", terms: [], note: "Kilitli normatif kurallar ve SHA-256 kaynaklar doğrulandı." },
+      llm_cascade: {
+        source: cascade.source,
+        model: cascade.model,
+        attempts: cascade.attempts,
+      },
       answer,
       verified_citations: scored.map(({ _score, ...rest }: any) => rest),
       audit_warnings: auditFlags || [],

@@ -378,9 +378,9 @@
           </div>
         </details>
 
-        <label for="geminiKeyInput">İsteğe Bağlı Gemini API Anahtarı (BYOK &middot; yalnızca tarayıcı localStorage'ında kalır; boş bırakılırsa $0 deterministik mod çalışır)</label>
+        <label for="geminiKeyInput">İsteğe Bağlı Gemini API Anahtarı (BYOK &middot; virgülle çoklu anahtar destekler; 8-modelli Gemini + OpenRouter :free + $0 deterministik Sistem-1 düşüşü otomatik çalışır)</label>
         <div class="byok-row">
-          <input type="password" id="geminiKeyInput" placeholder="Opsiyonel: AIza... (boş bırakılabilir)">
+          <input type="password" id="geminiKeyInput" placeholder="Opsiyonel: AIza..., AIza... (boş bırakılabilir)">
           <button type="button" class="btn ghost" id="clearKeyBtn" onclick="clearGeminiKey()">Anahtarı Temizle</button>
         </div>
 
@@ -539,6 +539,14 @@
       }
       if (d.open_texture) {
         badges.push(`<span class="badge ${d.open_texture.verdict.includes("acikDoku") ? "gold" : "teal"}">OpenTexture: ${esc(d.open_texture.verdict)}</span>`);
+      }
+      if (d.llm_cascade) {
+        const att = (d.llm_cascade.attempts || []).length;
+        const attNote = att > 1 ? ` (${att} deneme)` : "";
+        const mLabel = d.llm_cascade.source === "system1_deterministic_fallback"
+          ? `Sistem-1 Deterministik ($0 · Kesintisiz${attNote})`
+          : `Model: ${esc(d.llm_cascade.model)}${attNote}`;
+        badges.push(`<span class="badge teal">${mLabel}</span>`);
       }
       $("statusBadges").innerHTML = badges.join("");
       lastDraftText = d.answer || "";
