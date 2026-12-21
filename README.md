@@ -7,7 +7,7 @@
 Her mevzuat ve içtihat satırı tekil `chunk_id` (`lean_tr_law:...`) ve `checksum_sha256` doğrulamasından geçer. Doğrulanmış kaynak bulunmadığında sistem uydurma atıf yerine `abstained_draft` (çekimser taslak) üretir ve `requires_human_review = true` zorunlu avukat onayı bayrağı döner.
 
 ## $0/Ay Ücretsiz Üretim Mimarisi
-- **Ön Yüz (UI):** GitHub Pages (`mutalai.werr.io`, Cloudflare DNS CNAME)
+- **Ön Yüz (UI):** GitHub Pages (`mutalai.werr.io`, Cloudflare DNS CNAME, Açık/Koyu tema, [Kullanım Kılavuzu](https://mutalai.werr.io/kilavuz.html), [Teknik & Akademik](https://mutalai.werr.io/akademik.html))
 - **Veritabanı & Vektör Altyapısı:** Free Supabase (`PostgreSQL + pgvector`, Türkçe GIN FTS `search_legal_chunks` RPC, **37.002** doğrulanmış `chunk_id` / 1.013 yürürlükteki kanun-KHK-CBK + **1.171** AYM/mülga denetim uyarısı, ~72 MB, sıkı RLS, 3 günlük `keepalive.yml`)
 - **API & Atıf Kilidi:** Supabase Edge Function (`mutalai-api v0.3.0`) — `POST /v1/ask`, `POST /v1/verify-citations`, `GET /v1/health` (Google reCAPTCHA v3 korumalı)
 - **6 Çekirdek Güvenlik & Doğrulama Kapısı:**
@@ -19,6 +19,6 @@ Her mevzuat ve içtihat satırı tekil `chunk_id` (`lean_tr_law:...`) ve `checks
   6. **BYOK / Sıfır-Anahtar Düşüş:** İsteğe bağlı tarayıcı içi Gemini anahtarı (`localStorage`); anahtar girilmezse deterministik Sistem-1 taslağı üretilir.
 
 ## Ekip & Atıflar
-- **Mimari & Geliştirme:** ITouch Systems (Cukurova University Technopark) & Av. Murat Emre Özkaya (`Mütalai v0.2` teknik mimarisi)
+- **Mimari & Geliştirme:** ITouch Systems (Cukurova University Technopark) & Av. Murat Emre Özkaya (`Mütalai v0.3` teknik mimarisi)
 - **İletişim:** `ask@answerr.me`
 - **Lisans:** Apache-2.0 (kod); resmî Türk mevzuat ve yargı kararları 5846 sayılı FSEK m.31 kapsamındadır. Üst-akış açık kaynak atıfları: `pCwOrM/lean-tr-law` (Apache-2.0), `eonurk/TR-law` (MIT), `lexifina/turkey-law` (CC0-1.0).
