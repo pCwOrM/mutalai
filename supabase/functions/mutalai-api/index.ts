@@ -272,6 +272,64 @@ function detectOpenTexture(text: string, chunks: any[]): string[] {
   return hits;
 }
 
+const RECAPTCHA_ALLOWED_HOSTS = new Set(["mutalai.werr.io", "werr.io", "localhost", "127.0.0.1"]);
+
+async function verifyRecaptchaV3(
+  token: string | null | undefined,
+  expectedAction: string,
+  clientIp: string,
+): Promise<{ ok: true } | { ok: false; status: number; error: string; message: string }> {
+  const secret = (Deno.env.get("RECAPTCHA_SECRET_KEY") || Deno.env.get("GOOGLE_RECAPTCHA_SECRET") || "").trim();
+  if (!secret) return { ok: true };
+
+  const tok = String(token || "").trim();
+  if (!tok) {
+    return {
+      ok: false,
+      status: 400,
+      error: "recaptcha_missing",
+      message: "Güvenlik doğrulaması (reCAPTCHA v3) eksik. Lütfen sayfayı yenileyip tekrar deneyin.",
+    };
+  }
+
+  const parsedMin = Number.parseFloat((Deno.env.get("RECAPTCHA_MIN_SCORE") || "0.3").trim());
+  const minScore = Number.isFinite(parsedMin) ? parsedMin : 0.3;
+
+  try {
+    const form = new URLSearchParams({ secret, response: tok, remoteip: clientIp });
+    const res = await fetchWithTimeout(
+      "https://www.google.com/recaptcha/api/siteverify",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: form.toString(),
+      },
+      6000,
+    );
+    const body = await res.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      console.warn("[WARN] reCAPTCHA siteverify invalid JSON; allowing request");
+      return { ok: true };
+    }
+    const success = Boolean((body as any).success);
+    const score = typeof (body as any).score === "number" ? (body as any).score : 0;
+    const action = String((body as any).action || "");
+    const hostname = String((body as any).hostname || "");
+    if (success && action === expectedAction && RECAPTCHA_ALLOWED_HOSTS.has(hostname) && score >= minScore) {
+      return { ok: true };
+    }
+    return {
+      ok: false,
+      status: 403,
+      error: "recaptcha_failed",
+      message: "reCAPTCHA güvenlik doğrulaması başarısız oldu. Lütfen tekrar deneyin.",
+    };
+  } catch (err) {
+    console.warn("[WARN] reCAPTCHA siteverify unreachable; allowing request:", err);
+    return { ok: true };
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: CORS_HEADERS });
@@ -289,6 +347,7 @@ Deno.serve(async (req: Request) => {
 
   const serverGeminiKeys = parseKeys(Deno.env.get("GEMINI_API_KEYS"), Deno.env.get("GEMINI_API_KEY"));
   const serverOpenRouterKey = Deno.env.get("OPENROUTER_API_KEY")?.trim() || null;
+  const recaptchaSecret = (Deno.env.get("RECAPTCHA_SECRET_KEY") || Deno.env.get("GOOGLE_RECAPTCHA_SECRET") || "").trim();
 
   // GET /v1/health
   if (req.method === "GET" && (path === "/" || path === "/v1/health")) {
@@ -299,11 +358,12 @@ Deno.serve(async (req: Request) => {
     return jsonResp({
       status: "ok",
       service: "mutalai-api",
-      version: "0.2.3",
+      version: "0.2.4",
       kernel: "lean-tr-law v0.6.0 (41 modules, 527 theorems, 30/30 NCs, 0 sorry)",
       verified_chunks: chunksRes.count ?? 0,
       audit_flags: flagsRes.count ?? 0,
       zero_unverified_citation_tolerance: true,
+      recaptcha_enforced: Boolean(recaptchaSecret),
       gemini_cascade_models: GEMINI_FALLBACK_CHAIN.length,
       openrouter_cascade_models: OPENROUTER_FALLBACK_CHAIN.length,
       server_keys_configured: {
@@ -341,6 +401,10 @@ Deno.serve(async (req: Request) => {
   if (req.method === "POST" && path === "/v1/verify-citations") {
     let body: any = {};
     try { body = await req.json(); } catch { return jsonResp({ error: "invalid_request", message: "Geçersiz JSON gövdesi." }, 400); }
+    const recaptchaCheck = await verifyRecaptchaV3(body.recaptcha_token, "mutalai_verify", ip);
+    if (!recaptchaCheck.ok) {
+      return jsonResp({ error: recaptchaCheck.error, message: recaptchaCheck.message }, recaptchaCheck.status);
+    }
     const text = String(body.text || "");
     const lawNos = Array.from(new Set([...(Array.isArray(body.law_nos) ? body.law_nos.map(String) : []), ...extractLawNumbers(text)]));
     const chunkIds: string[] = Array.isArray(body.chunk_ids) ? body.chunk_ids.map(String) : [];
@@ -387,6 +451,10 @@ Deno.serve(async (req: Request) => {
     }
     if (dateFrom && dateTo && dateFrom > dateTo) {
       return jsonResp({ error: "invalid_request", message: "Ters tarih aralığı: decision_date_from > decision_date_to." }, 400);
+    }
+    const recaptchaCheck = await verifyRecaptchaV3(body.recaptcha_token, "mutalai_ask", ip);
+    if (!recaptchaCheck.ok) {
+      return jsonResp({ error: recaptchaCheck.error, message: recaptchaCheck.message }, recaptchaCheck.status);
     }
 
     // Step 0: KVKK Gate #1 — PII Masking BEFORE any retrieval/LLM step

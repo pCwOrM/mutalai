@@ -10,7 +10,7 @@
 <meta property="og:url" content="https://mutalai.werr.io/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://nyqkutkprfgumdtcpxfi.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; connect-src 'self' https://nyqkutkprfgumdtcpxfi.supabase.co https://www.google.com/recaptcha/; img-src 'self' data: https://www.gstatic.com/recaptcha/; object-src 'none'; base-uri 'self';">
 <script>
 (function(){try{var s=localStorage.getItem("mutalai_theme");var t=(s==="dark"||s==="light")?s:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;}catch(_){document.documentElement.dataset.theme="light";}})();
 </script>
@@ -570,6 +570,47 @@
   "use strict";
   const API_BASE = "https://nyqkutkprfgumdtcpxfi.supabase.co/functions/v1/mutalai-api";
   const PUB_KEY = "sb_publishable_Jspsq43LGsjyp4rwO4KSzw_NoPoswJr";
+  const RECAPTCHA_SITE_KEY = "6LdP-JgqAAAAAJLdy_W8uowqstSa4XKlJTOkVAux";
+  let recaptchaLoadingPromise = null;
+
+  function ensureRecaptcha() {
+    if (typeof window.grecaptcha !== "undefined") return Promise.resolve();
+    if (!recaptchaLoadingPromise) {
+      recaptchaLoadingPromise = new Promise((resolve) => {
+        const sc = document.createElement("script");
+        sc.src = `https://www.google.com/recaptcha/api.js?render=${RECAPTCHA_SITE_KEY}`;
+        sc.async = true;
+        sc.onload = () => resolve();
+        sc.onerror = () => resolve();
+        document.head.appendChild(sc);
+      });
+    }
+    return recaptchaLoadingPromise;
+  }
+
+  async function getRecaptchaToken(action = "mutalai_ask") {
+    try {
+      await ensureRecaptcha();
+      if (typeof window.grecaptcha === "undefined" || !window.grecaptcha.ready) return null;
+      return await new Promise((resolve) => {
+        const t = setTimeout(() => resolve(null), 5000);
+        window.grecaptcha.ready(() => {
+          window.grecaptcha
+            .execute(RECAPTCHA_SITE_KEY, { action })
+            .then((token) => {
+              clearTimeout(t);
+              resolve(token || null);
+            })
+            .catch(() => {
+              clearTimeout(t);
+              resolve(null);
+            });
+        });
+      });
+    } catch {
+      return null;
+    }
+  }
   const $ = (id) => document.getElementById(id);
   let lastDraftText = "";
 
@@ -643,6 +684,7 @@
     try {
       const headers = { "Content-Type": "application/json", apikey: PUB_KEY };
       if (gKey) headers["x-gemini-key"] = gKey;
+      const recaptchaToken = await getRecaptchaToken("mutalai_ask");
       const body = {
         query: $("queryInput").value.trim(),
         mode: $("modeSelect").value,
@@ -651,6 +693,7 @@
         esas_no: $("esasInput").value.trim() || null,
         decision_date_from: $("dateFrom").value || null,
         decision_date_to: $("dateTo").value || null,
+        recaptcha_token: recaptchaToken,
       };
       const r = await fetch(`${API_BASE}/v1/ask`, { method: "POST", headers, body: JSON.stringify(body) });
       const d = await r.json();
@@ -718,10 +761,11 @@
     $("verifyOutput").textContent = "Denetleniyor...";
     const chunkIds = $("verifyChunkIds").value.split(",").map((s) => s.trim()).filter(Boolean);
     try {
+      const recaptchaToken = await getRecaptchaToken("mutalai_verify");
       const r = await fetch(`${API_BASE}/v1/verify-citations`, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: PUB_KEY },
-        body: JSON.stringify({ text: $("verifyText").value, chunk_ids: chunkIds }),
+        body: JSON.stringify({ text: $("verifyText").value, chunk_ids: chunkIds, recaptcha_token: recaptchaToken }),
       });
       const d = await r.json();
       $("verifyOutput").textContent = JSON.stringify(d, null, 2);
@@ -771,6 +815,7 @@
     applyTheme(document.documentElement.dataset.theme || "light");
     const saved = localStorage.getItem("mutalai_gemini_key");
     if (saved) $("geminiKeyInput").value = saved;
+    ensureRecaptcha();
     checkHealth();
   });
 })();
