@@ -4,3 +4,5 @@ __pycache__/
 .env
 .env.local
 .DS_Store
+.sealed/
+Mutalai_*_Raporu.pdf
