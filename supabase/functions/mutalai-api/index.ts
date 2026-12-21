@@ -9,9 +9,9 @@ const CORS_HEADERS = {
 };
 
 const GEMINI_FALLBACK_CHAIN = [
-  "gemini-3-flash-preview",
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
+  "gemini-3-flash-preview",
   "gemini-3.1-flash-lite-preview",
   "gemini-3.8-flash",
   "gemini-3.5-flash",
@@ -30,7 +30,7 @@ const OPENROUTER_FALLBACK_CHAIN = [
 
 const QUOTA_COOLDOWN_MS = 180_000;
 const AUTH_COOLDOWN_MS = 600_000;
-const ATTEMPT_TIMEOUT_MS = 10_000;
+const ATTEMPT_TIMEOUT_MS = 18_000;
 const RETRYABLE_HTTP = new Set([404, 429, 500, 502, 503, 504]);
 
 const cooldowns = new Map<string, number>();
@@ -125,6 +125,13 @@ async function runCascade(
       for (const key of orderedKeys(geminiKeys, model)) {
         if (deadKeys.has(key)) continue;
         try {
+          const genConfig: Record<string, unknown> = {
+            temperature: 0.15,
+            maxOutputTokens: 4096,
+          };
+          if (model.includes("gemini-3-flash-preview")) {
+            genConfig.thinkingConfig = { thinkingLevel: "low" };
+          }
           const res = await fetchWithTimeout(
             `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
             {
@@ -132,14 +139,24 @@ async function runCascade(
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 contents: [{ role: "user", parts: [{ text: prompt }] }],
-                generationConfig: { temperature: 0.15, maxOutputTokens: 900 },
+                generationConfig: genConfig,
               }),
             },
           );
           attempts.push({ provider: "gemini", model, status: res.status });
           if (res.ok) {
             const gJson = await res.json();
-            const text = gJson?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+            const cand = gJson?.candidates?.[0];
+            const finishReason = cand?.finishReason || "";
+            const parts = Array.isArray(cand?.content?.parts) ? cand.content.parts : [];
+            const text = parts
+              .filter((p: any) => !p.thought && typeof p.text === "string")
+              .map((p: any) => p.text)
+              .join("")
+              .trim();
+            if (finishReason === "MAX_TOKENS" && text.length < 180) {
+              continue;
+            }
             if (text) {
               return { text, source: "gemini_cascade", model, attempts };
             }
@@ -179,7 +196,7 @@ async function runCascade(
               model,
               messages: [{ role: "user", content: prompt }],
               temperature: 0.15,
-              max_tokens: 900,
+              max_tokens: 2400,
             }),
           },
         );
@@ -282,7 +299,7 @@ Deno.serve(async (req: Request) => {
     return jsonResp({
       status: "ok",
       service: "mutalai-api",
-      version: "0.2.2",
+      version: "0.2.3",
       kernel: "lean-tr-law v0.6.0 (41 modules, 527 theorems, 30/30 NCs, 0 sorry)",
       verified_chunks: chunksRes.count ?? 0,
       audit_flags: flagsRes.count ?? 0,
