@@ -1,0 +1,20 @@
+Mütalai v0.2
+Copyright 2026 ITouch Systems (Cukurova University Technopark)
+Contact: ask@answerr.me
+
+Project & Technical Architecture:
+- ITouch Systems (Cukurova University Technopark)
+- Av. Murat Emre Özkaya (Mütalai v0.2 Legal RAG Architecture)
+
+License:
+- Source code and web studio: Apache License, Version 2.0 (see LICENSE).
+- Official Turkish legislative texts and judicial decisions: Public domain under Law No. 5846 (FSEK) Art. 31.
+
+Upstream Attributions:
+1. pCwOrM/lean-tr-law (v0.6.0, Apache-2.0): Core Lean 4 statutory verification kernel,
+   4-valued OpenTexture logic, Kelsen norm hierarchy, AYM Art. 153/3 deferral logic,
+   and corpus audit modules (MevzuatAtifAudit.lean, TemporalAudit.lean).
+2. eonurk/TR-law (MIT License, Copyright (c) 2026 E O Karakaslar): Consolidated
+   mevzuat.gov.tr citation graph and AYM-annulled / broken-reference findings.
+3. lexifina/turkey-law (CC0-1.0 Public Domain + FSEK Art. 31): Git-versioned Turkish
+   statutory history and temporal vulnerability findings.

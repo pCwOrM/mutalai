@@ -1,0 +1,17 @@
+name: Supabase Free-Tier Keepalive & API Healthcheck
+
+on:
+  schedule:
+    - cron: '30 7 */3 * *' # Every 3 days at 07:30 UTC (prevents 7-day free-tier auto-pause)
+  workflow_dispatch:
+
+jobs:
+  healthcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Mütalai Supabase Edge API /v1/health
+        run: |
+          RESP=$(curl -sS -f "https://nyqkutkprfgumdtcpxfi.supabase.co/functions/v1/mutalai-api/v1/health" \
+            -H "apikey: sb_publishable_Jspsq43LGsjyp4rwO4KSzw_NoPoswJr")
+          echo "$RESP"
+          echo "$RESP" | grep -q '"status": "ok"'

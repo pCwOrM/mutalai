@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mütalai v0.2 | Mevzuat ve İçtihat Doğrulamalı Hukuk RAG</title>
+<meta name="description" content="Mütalai v0.2: lean-tr-law v0.6.0 çekirdeği, 0 doğrulanmamış atıf toleransı, KVKK PII maskeleme, OpenTexture şerhi ve güvenli dilekçe modu.">
+<style>
+  :root {
+    --navy: #0d1b3e;
+    --navy-2: #162a5a;
+    --gold: #d98218;
+    --gold-soft: #fef6ea;
+    --teal: #0f766e;
+    --teal-soft: #eef9f8;
+    --red: #b91c1c;
+    --red-soft: #fef2f2;
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --border: #dce3f0;
+    --text: #162238;
+    --muted: #556684;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
+    color: #fff;
+    border-bottom: 4px solid var(--gold);
+    padding: 18px 20px;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+  .top-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .brand h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.3px; }
+  .pill {
+    display: inline-block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(217,130,24,0.2);
+    color: #f8c67c;
+    border: 1px solid rgba(217,130,24,0.5);
+  }
+  .pill.green { background: rgba(16,185,129,0.2); color: #86efac; border-color: rgba(16,185,129,0.45); }
+  .sub { margin: 6px 0 0 0; font-size: 0.92rem; color: #cfd9ee; }
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 16px auto;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--navy-2);
+    border-radius: 9px;
+    padding: 10px 12px;
+  }
+  .kpi.gold { border-top-color: var(--gold); }
+  .kpi .v { font-size: 1.15rem; font-weight: 800; color: var(--navy); }
+  .kpi .l { font-size: 0.78rem; color: var(--muted); }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 14px 0;
+  }
+  .tab-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--navy);
+    font-weight: 700;
+    padding: 9px 15px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .tab-btn.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+  .main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card h2 {
+    margin: 0 0 10px 0;
+    font-size: 1.05rem;
+    color: var(--navy);
+    border-left: 4px solid var(--gold);
+    padding-left: 9px;
+  }
+  label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin: 8px 0 4px 0;
+  }
+  textarea, input, select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid #cbd5e7;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 0.92rem;
+    color: var(--text);
+    background: #fff;
+  }
+  textarea { min-height: 92px; resize: vertical; }
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--navy); color: #fff; }
+  .btn.gold { background: var(--gold); color: #fff; }
+  .btn.ghost { background: #eaf0fa; color: var(--navy); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    background: #edf2fb;
+    border: 1px solid #d2ddf0;
+    color: var(--navy);
+    font-size: 0.78rem;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .out-pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: #f8fafd;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 13px;
+    font-size: 0.9rem;
+    min-height: 120px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin: 0 5px 5px 0;
+  }
+  .badge.teal { background: var(--teal-soft); color: var(--teal); border: 1px solid #b8e2de; }
+  .badge.gold { background: var(--gold-soft); color: #9a5708; border: 1px solid #f2cfa0; }
+  .badge.red { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; }
+  .chunk-item {
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--teal);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 9px;
+    background: #fcfdff;
+  }
+  .chunk-item.ot { border-left-color: var(--gold); }
+  .chunk-id {
+    font-family: Consolas, monospace;
+    font-size: 0.76rem;
+    color: var(--navy-2);
+    word-break: break-all;
+    font-weight: 700;
+  }
+  .warn-item {
+    border: 1px solid #fecaca;
+    background: var(--red-soft);
+    border-radius: 7px;
+    padding: 8px 10px;
+    margin-bottom: 7px;
+    font-size: 0.82rem;
+    color: #7f1d1d;
+  }
+  .warn-item.amber {
+    border-color: #f3d2a2;
+    background: var(--gold-soft);
+    color: #7c4406;
+  }
+  .hidden { display: none; }
+  footer {
+    text-align: center;
+    padding: 16px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+  }
+  footer a { color: var(--navy-2); font-weight: 600; text-decoration: none; }
+  @media (max-width: 860px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .filters { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="top-row">
+      <div class="brand">
+        <h1>Mütalai</h1>
+        <span class="pill">v0.2 &middot; lean-tr-law v0.6.0</span>
+        <span class="pill green" id="healthPill">API kontrol ediliyor...</span>
+      </div>
+      <div style="font-size:0.82rem;color:#cfd9ee;">
+        <a href="https://pcworm.github.io/lean-tr-law/" target="_blank" rel="noopener noreferrer" style="color:#f8c67c;text-decoration:none;font-weight:700;">lean-tr-law Stüdyo &rarr;</a>
+      </div>
+    </div>
+    <p class="sub">Mevzuat ve İçtihat Doğrulamalı Hukuk RAG &middot; <strong>0 Doğrulanmamış Atıf Toleransı</strong> &middot; Yerel KVKK PII Maskeleme &middot; 4-Değerli OpenTexture</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="kpi-strip">
+    <div class="kpi gold"><div class="v">0</div><div class="l">Doğrulanmamış Atıf Toleransı</div></div>
+    <div class="kpi"><div class="v" id="kpiChunks">48</div><div class="l">SHA-256 Kilitli chunk_id</div></div>
+    <div class="kpi"><div class="v" id="kpiFlags">29</div><div class="l">AYM / Mülga / Zamansal Uyarı</div></div>
+    <div class="kpi gold"><div class="v">527</div><div class="l">lean-tr-law v0.6.0 Teoremi (0 sorry)</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchMode('askPanel', this)">1. Hukuki Sorgu &amp; Güvenli Dilekçe (POST /v1/ask)</button>
+    <button class="tab-btn" onclick="switchMode('verifyPanel', this)">2. Atıf Kilidi &amp; AYM/Mülga Denetçisi (POST /v1/verify-citations)</button>
+  </div>
+
+  <div id="askPanel" class="main-grid">
+    <div>
+      <div class="card">
+        <h2>Sorgu, PII Kapısı ve Hibrit Retrieval Filtreleri</h2>
+        <label for="queryInput">Hukuki Soru veya Olay Özeti (TCKN / IBAN / Telefon otomatik maskelenir)</label>
+        <textarea id="queryInput" placeholder="Örn: 4857 sayılı İş Kanunu kapsamında haklı neden ve ihbar tazminatı..."></textarea>
+
+        <div class="chips">
+          <button class="chip" onclick="setSample('4857 sayılı İş Kanunu kapsamında haklı neden ve ihbar tazminatı (TCKN 12345678901, IBAN TR330006100519786457841326)', 'safe_petition_draft')">İş Kanunu 4857 + PII Testi</button>
+          <button class="chip" onclick="setSample('6098 sayılı TBK m.344 kira artış tavanı ve Yargıtay 3. HD kararı', 'ask')">TBK m.344 Kira + Yargıtay</button>
+          <button class="chip" onclick="setSample('5237 sayılı TCK m.2/3 kıyas yasağı ve TCK m.7 lehe kanun', 'ask')">TCK Kıyas Yasağı + CGK</button>
+          <button class="chip" onclick="setSample('Anayasa m.153/3 AYM iptal erteleme penceresi', 'ask')">AYM m.153/3 Erteleme</button>
+          <button class="chip" onclick="setSample('Mars gezegeni uzay madenciliği vergi muafiyeti', 'safe_petition_draft')">Çekimserlik Testi (abstained_draft)</button>
+        </div>
+
+        <div class="filters">
+          <div>
+            <label for="modeSelect">Çıktı Modu</label>
+            <select id="modeSelect">
+              <option value="ask">ask (Doğrulanmış Hukuki Özet)</option>
+              <option value="safe_petition_draft" selected>safe_petition_draft (Güvenli Dilekçe Taslağı)</option>
+            </select>
+          </div>
+          <div>
+            <label for="asOfDate">as_of_date (Yürürlük Tarihi)</label>
+            <input type="date" id="asOfDate" value="2026-12-21">
+          </div>
+          <div>
+            <label for="courtSelect">Mahkeme Filtresi (court)</label>
+            <select id="courtSelect">
+              <option value="">Tümü (Kanun + İçtihat)</option>
+              <option value="yargitay">Yargıtay (HGK / CGK / Daire)</option>
+              <option value="danistay">Danıştay</option>
+              <option value="aym">Anayasa Mahkemesi (AYM)</option>
+            </select>
+          </div>
+          <div>
+            <label for="esasInput">Esas No (Boşluksuz, örn: 2024/1120)</label>
+            <input type="text" id="esasInput" placeholder="Opsiyonel: 2024/1120">
+          </div>
+        </div>
+
+        <label for="geminiKeyInput">İsteğe Bağlı Gemini API Anahtarı (BYOK &middot; yalnızca tarayıcı localStorage'ında kalır; boş bırakılırsa \$0 deterministik mod çalışır)</label>
+        <input type="password" id="geminiKeyInput" placeholder="Opsiyonel: AIza... (boş bırakılabilir)">
+
+        <div class="btn-row">
+          <button class="btn primary" id="runAskBtn" onclick="runAsk()">Doğrulanmış Yanıt / Dilekçe Üret</button>
+          <button class="btn gold" onclick="downloadDraft()">Taslağı .txt İndir</button>
+          <button class="btn ghost" onclick="window.print()">PDF Yazdır</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Doğrulanmış Çıktı &amp; Güvenlik Şerhleri</h2>
+        <div id="statusBadges" style="margin-bottom:8px;"></div>
+        <div id="askOutput" class="out-pre">Sorgu girip "Doğrulanmış Yanıt / Dilekçe Üret" düğmesine basın.</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Çift-Kaynaklı Denetim Uyarıları (MevzuatAtifAudit &times; TemporalAudit)</h2>
+        <div id="auditWarningsBox" style="font-size:0.86rem;color:var(--muted);">Sorguda geçen kanunlar AYM iptali, mülga atıf ve zamansal boşluk açısından otomatik taranır.</div>
+      </div>
+
+      <div class="card">
+        <h2>Tıklanabilir Doğrulanmış chunk_id Kaynak Paneli</h2>
+        <div id="citationsBox" style="font-size:0.86rem;color:var(--muted);">Her mevzuat ve içtihat satırı tekil <code>chunk_id</code> + <code>checksum_sha256</code> ile burada listelenir.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="verifyPanel" class="hidden">
+    <div class="card">
+      <h2>Dilekçe / Metin Atıf Kilidi Denetçisi (POST /v1/verify-citations)</h2>
+      <label for="verifyText">Denetlenecek Dilekçe veya Hukuki Metin</label>
+      <textarea id="verifyText">5307 sayılı LPG Piyasası Kanunu, 5543 sayılı İskan Kanunu ve 4857 sayılı İş Kanunu hükümleri gereğince talebimizin kabulünü arz ederiz.</textarea>
+      <label for="verifyChunkIds">Kontrol Edilecek chunk_id Listesi (virgülle ayrılmış)</label>
+      <input type="text" id="verifyChunkIds" value="lean_tr_law:kanun:4857:madde-17:d2026-12-21:c0, lean_tr_law:uydurma:sahte-madde:c0">
+      <div class="btn-row">
+        <button class="btn primary" onclick="runVerify()">Atıfları ve AYM/Mülga Risklerini Denetle</button>
+      </div>
+      <div id="verifyOutput" class="out-pre" style="margin-top:12px;">Denetim sonucu burada görünür.</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Mütalai v0.2 &middot; <a href="https://github.com/pCwOrM/mutalai" target="_blank" rel="noopener noreferrer">pCwOrM/mutalai</a> &middot; Çekirdek: <a href="https://github.com/pCwOrM/lean-tr-law" target="_blank" rel="noopener noreferrer">lean-tr-law v0.6.0</a> &middot; ITouch Systems (Cukurova University Technopark) &amp; Av. Murat Emre Özkaya &middot; İletişim: ask@answerr.me
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  const API_BASE = "https://nyqkutkprfgumdtcpxfi.supabase.co/functions/v1/mutalai-api";
+  const PUB_KEY = "sb_publishable_Jspsq43LGsjyp4rwO4KSzw_NoPoswJr";
+  const $ = (id) => document.getElementById(id);
+  let lastDraftText = "";
+
+  function esc(v) {
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  window.switchMode = function (panelId, btn) {
+    $("askPanel").classList.toggle("hidden", panelId !== "askPanel");
+    $("verifyPanel").classList.toggle("hidden", panelId !== "verifyPanel");
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+  };
+
+  window.setSample = function (q, mode) {
+    $("queryInput").value = q;
+    $("modeSelect").value = mode;
+  };
+
+  window.downloadDraft = function () {
+    const txt = lastDraftText || $("askOutput").textContent || "";
+    const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "mutalai_guvenli_taslak.txt";
+    a.click();
+  };
+
+  async function checkHealth() {
+    try {
+      const r = await fetch(`${API_BASE}/v1/health`, { headers: { apikey: PUB_KEY } });
+      const d = await r.json();
+      if (d.status === "ok") {
+        $("healthPill").textContent = `Supabase Aktif · ${d.verified_chunks} chunk · ${d.audit_flags} denetim`;
+        $("kpiChunks").textContent = d.verified_chunks;
+        $("kpiFlags").textContent = d.audit_flags;
+      }
+    } catch (_) {
+      $("healthPill").textContent = "API erişilemedi";
+    }
+  }
+
+  window.runAsk = async function () {
+    const btn = $("runAskBtn");
+    const gKey = $("geminiKeyInput").value.trim();
+    if (gKey) localStorage.setItem("mutalai_gemini_key", gKey);
+    else localStorage.removeItem("mutalai_gemini_key");
+
+    btn.disabled = true;
+    btn.textContent = "Doğrulanıyor...";
+    $("askOutput").textContent = "KVKK PII maskeleme, hibrit retrieval ve Lean 4 atıf kilidi çalışıyor...";
+
+    try {
+      const headers = { "Content-Type": "application/json", apikey: PUB_KEY };
+      if (gKey) headers["x-gemini-key"] = gKey;
+      const body = {
+        query: $("queryInput").value.trim(),
+        mode: $("modeSelect").value,
+        as_of_date: $("asOfDate").value || "2026-12-21",
+        court: $("courtSelect").value || null,
+        esas_no: $("esasInput").value.trim() || null,
+      };
+      const r = await fetch(`${API_BASE}/v1/ask`, { method: "POST", headers, body: JSON.stringify(body) });
+      const d = await r.json();
+      if (!r.ok) {
+        $("statusBadges").innerHTML = `<span class="badge red">HTTP ${r.status}: ${esc(d.error)}</span>`;
+        $("askOutput").textContent = d.message || JSON.stringify(d, null, 2);
+        return;
+      }
+
+      const badges = [];
+      badges.push(`<span class="badge ${d.status === "abstained_draft" ? "gold" : "teal"}">Durum: ${esc(d.status)}</span>`);
+      badges.push(`<span class="badge gold">Avukat Onayı Zorunlu (requires_human_review)</span>`);
+      if (d.pii_gate && d.pii_gate.total_redacted > 0) {
+        badges.push(`<span class="badge red">KVKK PII Maskelendi: ${d.pii_gate.total_redacted} alan</span>`);
+      }
+      if (d.open_texture) {
+        badges.push(`<span class="badge ${d.open_texture.verdict.includes("acikDoku") ? "gold" : "teal"}">OpenTexture: ${esc(d.open_texture.verdict)}</span>`);
+      }
+      $("statusBadges").innerHTML = badges.join("");
+      lastDraftText = d.answer || "";
+      $("askOutput").textContent = lastDraftText;
+
+      const warns = d.audit_warnings || [];
+      $("auditWarningsBox").innerHTML = warns.length
+        ? warns.map((w) => `<div class="warn-item ${w.severity === "amber" ? "amber" : ""}"><strong>Kanun ${esc(w.law_no)} (${esc(w.flag_kind)} &middot; ${esc(w.open_texture_verdict)})</strong><br>${esc(w.detail)}<br><small>Kaynak: ${esc(w.source_corpus)} &middot; ${esc(w.lean_module)}</small></div>`).join("")
+        : `<span class="badge teal">Bu kanunlar için kayıtlı AYM/mülga/zamansal boşluk uyarısı bulunmadı.</span>`;
+
+      const cites = d.verified_citations || [];
+      $("citationsBox").innerHTML = cites.length
+        ? cites.map((c) => `<div class="chunk-item ${c.open_texture_flag ? "ot" : ""}">
+            <div class="chunk-id">${esc(c.chunk_id)}</div>
+            <div style="margin:4px 0;">
+              <span class="badge teal">NormRank ${esc(c.norm_rank)}</span>
+              <span class="badge gold">${esc(c.section_kind)}</span>
+              ${c.open_texture_flag ? '<span class="badge gold">OpenTexture</span>' : ""}
+              ${c.esas_no ? `<span class="badge teal">E.${esc(c.esas_no)} K.${esc(c.karar_no)}</span>` : ""}
+            </div>
+            <div style="font-weight:700;font-size:0.86rem;margin-bottom:4px;">${esc(c.title)}</div>
+            <div style="font-size:0.84rem;color:#273652;">${esc(c.content)}</div>
+            <div style="font-size:0.74rem;color:var(--muted);margin-top:6px;">SHA-256: <code>${esc(String(c.checksum_sha256 || "").slice(0, 16))}...</code> ${c.source_url ? `&middot; <a href="${esc(c.source_url)}" target="_blank" rel="noopener noreferrer">Resmî Kaynak</a>` : ""}</div>
+          </div>`).join("")
+        : `<div class="warn-item amber">Doğrulanmış <code>chunk_id</code> bulunamadığı için çekimser kalındı (<code>abstained_draft</code>).</div>`;
+    } catch (err) {
+      $("askOutput").textContent = "Bağlantı hatası: " + err;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Doğrulanmış Yanıt / Dilekçe Üret";
+    }
+  };
+
+  window.runVerify = async function () {
+    $("verifyOutput").textContent = "Denetleniyor...";
+    const chunkIds = $("verifyChunkIds").value.split(",").map((s) => s.trim()).filter(Boolean);
+    try {
+      const r = await fetch(`${API_BASE}/v1/verify-citations`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: PUB_KEY },
+        body: JSON.stringify({ text: $("verifyText").value, chunk_ids: chunkIds }),
+      });
+      const d = await r.json();
+      $("verifyOutput").textContent = JSON.stringify(d, null, 2);
+    } catch (err) {
+      $("verifyOutput").textContent = "Hata: " + err;
+    }
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const saved = localStorage.getItem("mutalai_gemini_key");
+    if (saved) $("geminiKeyInput").value = saved;
+    checkHealth();
+  });
+})();
+</script>
+</body>
+</html>
