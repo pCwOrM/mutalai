@@ -1,4 +1,4 @@
-# Mütalai v0.2 — Mevzuat ve İçtihat Doğrulamalı Hukuk RAG Stüdyosu
+# Mütalai v0.3 — Tam Türk Mevzuatı ve İçtihat Doğrulamalı Hukuk RAG Stüdyosu
 
 **Canlı Stüdyo:** https://mutalai.werr.io  
 **Çekirdek Kanıt Motoru:** [`pCwOrM/lean-tr-law` v0.6.0](https://github.com/pCwOrM/lean-tr-law) (`41` Core Lean 4 modülü · `527` teorem · `30/30` negatif kontrol · `0 sorry`)
@@ -8,8 +8,8 @@ Her mevzuat ve içtihat satırı tekil `chunk_id` (`lean_tr_law:...`) ve `checks
 
 ## $0/Ay Ücretsiz Üretim Mimarisi
 - **Ön Yüz (UI):** GitHub Pages (`mutalai.werr.io`, Cloudflare DNS CNAME)
-- **Veritabanı & Vektör Altyapısı:** Free Supabase (`PostgreSQL + pgvector`, Türkçe GIN FTS, sıkı RLS, 3 günlük `keepalive.yml`)
-- **API & Atıf Kilidi:** Supabase Edge Function (`mutalai-api`) — `POST /v1/ask`, `POST /v1/verify-citations`, `GET /v1/health`
+- **Veritabanı & Vektör Altyapısı:** Free Supabase (`PostgreSQL + pgvector`, Türkçe GIN FTS `search_legal_chunks` RPC, **37.002** doğrulanmış `chunk_id` / 1.013 yürürlükteki kanun-KHK-CBK + **1.171** AYM/mülga denetim uyarısı, ~72 MB, sıkı RLS, 3 günlük `keepalive.yml`)
+- **API & Atıf Kilidi:** Supabase Edge Function (`mutalai-api v0.3.0`) — `POST /v1/ask`, `POST /v1/verify-citations`, `GET /v1/health` (Google reCAPTCHA v3 korumalı)
 - **6 Çekirdek Güvenlik & Doğrulama Kapısı:**
   1. **KVKK Kapı #1 (PII Maskeleme):** TCKN, IBAN, telefon ve e-posta verileri LLM çağrısından önce maskelenir.
   2. **Hibrit Retrieval & Zaman Sınırı:** `as_of_date`, `court` (Yargıtay/Danıştay/AYM), boşluksuz `esas_no`, `decision_date <= as_of_date` ve AYM m.153/3 erteleme penceresi.

@@ -255,16 +255,106 @@ function normalizeEsas(s: string | null | undefined): string {
   return (s || "").replace(/\s+/g, "").toUpperCase();
 }
 
-function extractLawNumbers(text: string): string[] {
+function toTurkishLower(text: string): string {
+  try {
+    return text.toLocaleLowerCase("tr-TR");
+  } catch {
+    return text.toLowerCase();
+  }
+}
+
+const STATUTE_ABBREV_MAP: Array<[RegExp, string]> = [
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])(?:anayasa(?:ya|nın|nin|da|mız|miz)?|ay)(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "2709"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])tck(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "5237"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])cmk(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "5271"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])tmk(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "4721"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])tbk(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "6098"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])ttk(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "6102"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])hmk(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "6100"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])[iİ]yuk(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "2577"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])[iİ]ik(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "2004"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])kvkk(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "6698"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])fsek(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "5846"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])tkhk(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "6502"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])vuk(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "213"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])kdvk?(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "3065"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])gvk(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "193"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])dmk(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "657"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])(?:sgk|ssgssk)(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "5510"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])k[iİ]k(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "4734"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])spk(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "6362"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])[iİ][şs]\s+kanun[ua]?(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "4857"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])avukatl[ıiİI]k\s+kanun[ua]?(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "1136"],
+  [/(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])kabotaj\s+kanun[ua]?(?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi, "815"],
+];
+
+const KNOWN_AUDIT_LAWS = /\b(2709|4857|1475|6098|4721|5237|6100|6102|6698|213|3065|5846|6502|2577|5271|2797|815|1136|193|657|2004|4734|5307|5510|5607|5378|5543|6362|6446|2547|6111|5084|5216|4628|6352|3713|5651|375|117)\b/g;
+
+function extractLawNumbers(text: string, allowBare = false): string[] {
   const found = new Set<string>();
-  const re = /\b(2709|4857|1475|6098|4721|5237|6100|6102|6698|213|3065|5846|6502|2577|5271|2797|815|1136|193|5307|5607|5378|5543|6446|2547|6111|5084|5216|4628|6352|3713|5651|375|117)\b/g;
+  // 1) Explicit "XXXX sayılı" across all 1,013 Turkish laws / KHKs / CBKs (Turkish-safe boundary)
+  const sayiliRe = /(?:^|[^0-9])(\d{1,5})\s*say[ıiİI]l[ıiİI](?=$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])/gi;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) found.add(m[1]);
+  while ((m = sayiliRe.exec(text)) !== null) found.add(m[1]);
+
+  // 2) "Kanun No: XXXX", "KHK 375", "CBK 117", "Tüzük 123"
+  const prefixedRe = /(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])(?:kanun|khk|cbk|k\.h\.k\.|tüzük|tuzuk)\s*(?:no[:.\s]*|say[ıiİI]l[ıiİI]\s*)?(\d{1,5})(?=$|[^0-9])/gi;
+  while ((m = prefixedRe.exec(text)) !== null) found.add(m[1]);
+
+  // 3) Common Turkish statutory abbreviations (TCK, TBK, TMK, TTK, HMK, IYUK, KVKK, ...)
+  for (const [re, lawNo] of STATUTE_ABBREV_MAP) {
+    re.lastIndex = 0;
+    if (re.test(text)) found.add(lawNo);
+  }
+
+  // 4) Well-known statutory numbers when mentioned bare (e.g., "4857 ihbar", "5307", "5543")
+  KNOWN_AUDIT_LAWS.lastIndex = 0;
+  while ((m = KNOWN_AUDIT_LAWS.exec(text)) !== null) found.add(m[1]);
+
+  // 5) Optional bare 1-5 digit law numbers (for /v1/verify-citations text checks)
+  if (allowBare) {
+    const bareRe = /(?:^|[\s,;(])(\d{1,5})(?=$|[\s,;).])/g;
+    while ((m = bareRe.exec(text)) !== null) {
+      const n = m[1];
+      if (!/^(19\d\d|20\d\d)$/.test(n)) found.add(n);
+    }
+  }
   return Array.from(found);
 }
 
+function extractArticleNumbers(text: string): string[] {
+  const found = new Set<string>();
+  const re = /(?:(ge[çc]ici|ek)\s+)?(?:madde|md\.?|m\.)\s*(\d{1,4}(?:\/\d{1,3})?)(?!\d)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    const prefix = (m[1] || "").toLowerCase();
+    const num = m[2];
+    if (prefix.startsWith("ge")) {
+      found.add(`gecici-${num}`);
+    } else if (prefix === "ek") {
+      found.add(`ek-${num}`);
+    } else {
+      found.add(num);
+      if (num.includes("/")) found.add(num.split("/")[0]);
+    }
+  }
+  return Array.from(found);
+}
+
+const SEVERITY_ORDER: Record<string, number> = { red: 0, amber: 1, info: 2 };
+
+function sortAuditFlags(flags: any[] | null | undefined): any[] {
+  return [...(flags || [])].sort(
+    (a, b) => (SEVERITY_ORDER[String(a?.severity || "")] ?? 9) - (SEVERITY_ORDER[String(b?.severity || "")] ?? 9),
+  );
+}
+
+function isIsoDate(s: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(s);
+}
+
 function detectOpenTexture(text: string, chunks: any[]): string[] {
-  const low = text.toLowerCase();
+  const low = toTurkishLower(text);
   const hits = OPEN_TEXTURE_TERMS.filter((t) => low.includes(t));
   if (chunks.some((c) => c.open_texture_flag)) {
     if (!hits.includes("statute_open_texture")) hits.push("statute_open_texture");
@@ -358,8 +448,9 @@ Deno.serve(async (req: Request) => {
     return jsonResp({
       status: "ok",
       service: "mutalai-api",
-      version: "0.2.4",
+      version: "0.3.0",
       kernel: "lean-tr-law v0.6.0 (41 modules, 527 theorems, 30/30 NCs, 0 sorry)",
+      retrieval_engine: "postgres_turkish_gin_fts_rpc_v1",
       verified_chunks: chunksRes.count ?? 0,
       audit_flags: flagsRes.count ?? 0,
       zero_unverified_citation_tolerance: true,
@@ -406,7 +497,7 @@ Deno.serve(async (req: Request) => {
       return jsonResp({ error: recaptchaCheck.error, message: recaptchaCheck.message }, recaptchaCheck.status);
     }
     const text = String(body.text || "");
-    const lawNos = Array.from(new Set([...(Array.isArray(body.law_nos) ? body.law_nos.map(String) : []), ...extractLawNumbers(text)]));
+    const lawNos = Array.from(new Set([...(Array.isArray(body.law_nos) ? body.law_nos.map(String) : []), ...extractLawNumbers(text, true)]));
     const chunkIds: string[] = Array.isArray(body.chunk_ids) ? body.chunk_ids.map(String) : [];
 
     const { data: verifiedChunks } = chunkIds.length > 0
@@ -416,9 +507,10 @@ Deno.serve(async (req: Request) => {
     const verifiedSet = new Set((verifiedChunks || []).map((c: any) => c.chunk_id));
     const unverifiedChunkIds = chunkIds.filter((id) => !verifiedSet.has(id));
 
-    const { data: flags } = lawNos.length > 0
+    const { data: flagsRaw } = lawNos.length > 0
       ? await db.from("citation_audit_flags").select("source_corpus,law_no,article_loc,flag_kind,open_texture_verdict,severity,detail,lean_module").in("law_no", lawNos).limit(50)
       : { data: [] };
+    const flags = sortAuditFlags(flagsRaw);
 
     return jsonResp({
       ok: unverifiedChunkIds.length === 0,
@@ -449,6 +541,12 @@ Deno.serve(async (req: Request) => {
     if (!["ask", "safe_petition_draft"].includes(mode)) {
       return jsonResp({ error: "invalid_request", message: "mode yalnızca 'ask' veya 'safe_petition_draft' olabilir." }, 400);
     }
+    if (!isIsoDate(asOfDate)) {
+      return jsonResp({ error: "invalid_request", message: "as_of_date YYYY-MM-DD biçiminde olmalıdır." }, 400);
+    }
+    if ((dateFrom && !isIsoDate(dateFrom)) || (dateTo && !isIsoDate(dateTo))) {
+      return jsonResp({ error: "invalid_request", message: "decision_date_from / decision_date_to YYYY-MM-DD biçiminde olmalıdır." }, 400);
+    }
     if (dateFrom && dateTo && dateFrom > dateTo) {
       return jsonResp({ error: "invalid_request", message: "Ters tarih aralığı: decision_date_from > decision_date_to." }, 400);
     }
@@ -461,53 +559,37 @@ Deno.serve(async (req: Request) => {
     const { masked, redactions } = maskPII(queryRaw);
     const totalRedacted = Object.values(redactions).reduce((a, b) => a + b, 0);
 
-    // Hybrid Retrieval: metadata + temporal window + Kelsen norm_rank ordering
-    let q = db.from("legal_chunks").select("chunk_id,doc_id,source_type,court,chamber,norm_rank,law_no,article_no,esas_no,karar_no,section_kind,effective_from,effective_to,decision_date,aym_deferral_until,open_texture_flag,title,content,source_url,checksum_sha256");
-    q = q.lte("effective_from", asOfDate);
-    if (court) q = q.eq("court", court);
-    if (esasNo) q = q.eq("esas_no", esasNo);
-    if (dateFrom) q = q.gte("decision_date", dateFrom);
-    if (dateTo) q = q.lte("decision_date", dateTo);
+    // Hybrid Retrieval v0.3.0: PostgreSQL Turkish GIN FTS RPC + temporal window + Kelsen norm_rank
+    const lawNums = extractLawNumbers(masked);
+    const articleNums = extractArticleNumbers(masked);
 
-    const { data: allCandidates, error: dbErr } = await q.order("norm_rank", { ascending: false }).limit(80);
+    const { data: rpcRows, error: dbErr } = await db.rpc("search_legal_chunks", {
+      p_query: masked,
+      p_as_of_date: asOfDate,
+      p_court: court,
+      p_esas_no: esasNo || null,
+      p_law_nos: lawNums.length > 0 ? lawNums : null,
+      p_article_nos: articleNums.length > 0 ? articleNums : null,
+      p_date_from: dateFrom,
+      p_date_to: dateTo,
+      p_limit: 6,
+    });
     if (dbErr) {
       return jsonResp({ error: "upstream_unavailable", message: dbErr.message }, 503);
     }
 
-    // Semantic temporal gate: decision_date <= as_of_date & effective_to check + keyword/law_no scoring
-    const lawNums = extractLawNumbers(masked);
-    const tokens = masked
-      .toLowerCase()
-      .replace(/[^a-zçğıöşü0-9\s]/g, " ")
-      .split(/\s+/)
-      .filter((w) => w.length >= 3);
+    const scored: any[] = Array.isArray(rpcRows) ? rpcRows : [];
 
-    const scored = (allCandidates || [])
-      .filter((c: any) => {
-        if (c.decision_date && c.decision_date > asOfDate) return false;
-        if (c.effective_to && c.effective_to < asOfDate) return false;
-        return true;
-      })
-      .map((c: any) => {
-        const hay = `${c.title} ${c.content} ${c.law_no || ""} ${c.article_no || ""} ${c.esas_no || ""} ${c.court || ""} ${c.chamber || ""}`.toLowerCase();
-        let score = 0;
-        if (esasNo && c.esas_no === esasNo) score += 50;
-        if (c.law_no && lawNums.includes(String(c.law_no))) score += 25;
-        for (const t of tokens) {
-          if (hay.includes(t)) score += 6;
-        }
-        score += Number(c.norm_rank || 0) * 0.5;
-        return { ...c, _score: score };
-      })
-      .filter((c: any) => c._score >= 6)
-      .sort((a: any, b: any) => b._score - a._score)
-      .slice(0, 6);
-
-    // Fetch dual-source citation audit flags (eonurk/TR-law MIT + lexifina/turkey-law CC0-1.0)
+    // Fetch dual-source citation audit flags (eonurk/TR-law MIT 1,174 findings + lexifina/turkey-law CC0-1.0)
     const citedLaws = Array.from(new Set([...lawNums, ...scored.map((c: any) => String(c.law_no || "")).filter(Boolean)]));
-    const { data: auditFlags } = citedLaws.length > 0
-      ? await db.from("citation_audit_flags").select("source_corpus,law_no,article_loc,flag_kind,open_texture_verdict,severity,detail,lean_module").in("law_no", citedLaws).limit(20)
+    const { data: auditFlagsRaw } = citedLaws.length > 0
+      ? await db
+          .from("citation_audit_flags")
+          .select("source_corpus,law_no,article_loc,flag_kind,open_texture_verdict,severity,detail,lean_module")
+          .in("law_no", citedLaws)
+          .limit(60)
       : { data: [] };
+    const auditFlags = sortAuditFlags(auditFlagsRaw).slice(0, 25);
 
     const openTextureHits = detectOpenTexture(masked, scored);
     const aymDeferralNotes = scored
@@ -527,6 +609,7 @@ Deno.serve(async (req: Request) => {
           note: "Doğrulanmış mevzuat/içtihat indeksinde bu sorguyu destekleyen yeterli chunk_id bulunamadı; uydurma atıf engellendi (abstained_draft).",
         },
         llm_cascade: { source: "system1_deterministic_fallback", model: "lean-tr-law-system1", attempts: [] },
+        retrieval: { engine: "postgres_turkish_gin_fts_rpc_v1", law_nos: lawNums, article_nos: articleNums, matched_chunks: 0 },
         answer: mode === "safe_petition_draft"
           ? "ÇEKİMSER TASLAK (abstained_draft): Mevcut doğrulanmış kaynak kümesinde talebinizi destekleyen kesin mevzuat/içtihat parçası bulunamadı. Lütfen ilgili kanun numarasını, esas numarasını veya somut evrak bilgilerini ekleyerek tekrar sorgulayın."
           : "Mevcut doğrulanmış mevzuat ve içtihat indeksinde bu soruya kesin dayanak oluşturacak chunk_id eşleşmesi bulunamadı. Sıfır doğrulanmamış atıf ilkesi gereği yanıt verilmedi.",
@@ -548,7 +631,12 @@ Deno.serve(async (req: Request) => {
     };
 
     if (reqGeminiKeys.length > 0 || reqOpenRouterKey) {
-      const ctx = scored.map((c: any) => `[${c.chunk_id}] (NormRank=${c.norm_rank}, SHA256=${c.checksum_sha256.slice(0, 12)})\n${c.title}\n${c.content}`).join("\n\n");
+      const ctx = scored.map((c: any) => {
+        const snippet = String(c.content || "").length > 3200
+          ? `${String(c.content).slice(0, 3200)}... [metin kısaltıldı]`
+          : String(c.content || "");
+        return `[${c.chunk_id}] (NormRank=${c.norm_rank}, SHA256=${c.checksum_sha256.slice(0, 12)})\n${c.title}\n${snippet}`;
+      }).join("\n\n");
       const sysPrompt = mode === "safe_petition_draft"
         ? "Sen Türk hukuku güvenli dilekçe asistanı Mütalai'sin. YALNIZCA aşağıda verilen doğrulanmış [chunk_id] kaynaklarını kullan. Liste dışından tek bir kanun veya içtihat uydurma. Her hukuki iddianın yanına [chunk_id] ekle. Eksik evraklar için [EKSİK EVRAK ŞERHİ] bırak."
         : "Sen Türk hukuku doğrulama asistanı Mütalai'sin. YALNIZCA aşağıda verilen doğrulanmış [chunk_id] kaynaklarını kullan. Liste dışından atıf uydurma. Her hükmün yanında [chunk_id] belirt.";
@@ -589,8 +677,14 @@ Deno.serve(async (req: Request) => {
         model: cascade.model,
         attempts: cascade.attempts,
       },
+      retrieval: {
+        engine: "postgres_turkish_gin_fts_rpc_v1",
+        law_nos: lawNums,
+        article_nos: articleNums,
+        matched_chunks: scored.length,
+      },
       answer,
-      verified_citations: scored.map(({ _score, ...rest }: any) => rest),
+      verified_citations: scored.map(({ match_score, matched_lexemes, total_lexemes, and_match, ...rest }: any) => rest),
       audit_warnings: auditFlags || [],
       aym_deferral_notes: aymDeferralNotes,
     });

@@ -271,7 +271,7 @@
     <div class="top-row">
       <div class="brand">
         <h1>Mütalai</h1>
-        <span class="pill">Teknik &amp; Akademik Mimari &middot; v0.2</span>
+        <span class="pill">Teknik &amp; Akademik Mimari &middot; v0.3</span>
       </div>
       <div class="header-actions">
         <button type="button" class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()" aria-pressed="false">Koyu Tema</button>
@@ -361,8 +361,8 @@
               <td><span class="badge teal">5846 FSEK m.31</span></td>
             </tr>
             <tr>
-              <td>API &amp; Güvenlik (<code>mutalai-api v0.2.4</code>)</td>
-              <td>Supabase Edge Function (Deno), KVKK PII maskeleme, IP rate limit, reCAPTCHA v3, 9-modelli Gemini kaskadı</td>
+              <td>API &amp; Güvenlik (<code>mutalai-api v0.3.0</code>)</td>
+              <td>Supabase Edge Function (Deno), PostgreSQL Türkçe GIN FTS RPC (<code>search_legal_chunks</code>), KVKK PII maskeleme, IP rate limit, reCAPTCHA v3, 9-modelli Gemini kaskadı</td>
               <td><span class="badge teal">Apache-2.0</span></td>
             </tr>
             <tr>
@@ -378,7 +378,7 @@
     <section class="card">
       <h2>6. Sınırlılıklar ve Etik Çerçeve (Limitations &amp; Scope)</h2>
       <ul>
-        <li><strong>İndeks Kapsamı:</strong> Çekirdek veritabanı şu aşamada doğrulanmış çekirdek mevzuat ve yüksek yargı kararlarını (48 <code>chunk_id</code>, 29 denetim bayrağı) kapsar; kapsanmayan sorularda <code>abstained_draft</code> döner.</li>
+        <li><strong>İndeks Kapsamı:</strong> Veritabanı yürürlükteki 1.013 Türk kanun/KHK/CBK metnini ve çekirdek yüksek yargı kararlarını (37.002 <code>chunk_id</code>, 1.171 denetim bayrağı, ~72 MB) kapsar; kapsanmayan sorularda <code>abstained_draft</code> döner.</li>
         <li><strong>İnsan Denetimi Zorunluluğu:</strong> Tüm çıktılar <code>requires_human_review = true</code> bayrağıyla üretilir. Mütalai bir karar destek ve doğrulama aracıdır; avukatlık hizmeti veya bağlayıcı hukuki mütalaa yerine geçmez.</li>
         <li><strong>Açık Bilim ve Tekrarlanabilirlik:</strong> Kaynak kodlar, Lean 4 ispatları ve uçtan uca Playwright testleri açık kaynak olarak yayımlanmaktadır; bağımsız inceleme ve yanlışlama testlerine açıktır.</li>
       </ul>
@@ -391,7 +391,7 @@
   author       = {Dagli, Volkan and Ozkaya, Atty. Murat Emre},
   title        = {{Mutalai: Verified Turkish Statutory \&amp; Case-Law Legal RAG Studio}},
   year         = {2026},
-  version      = {0.2.4},
+  version      = {0.3.0},
   organization = {ITouch Systems (Cukurova University Technopark)},
   url          = {https://mutalai.werr.io},
   license      = {Apache-2.0}
@@ -401,7 +401,7 @@
 </main>
 
 <footer>
-  Mütalai v0.2 &middot; <a href="./index.html">Stüdyo</a> &middot; <a href="./kilavuz.html">Kullanım Kılavuzu</a> &middot; <a href="https://github.com/pCwOrM/mutalai" target="_blank" rel="noopener noreferrer">pCwOrM/mutalai</a> &middot; ITouch Systems (Cukurova University Technopark) &amp; Av. Murat Emre Özkaya &middot; İletişim: ask@answerr.me
+  Mütalai v0.3 &middot; <a href="./index.html">Stüdyo</a> &middot; <a href="./kilavuz.html">Kullanım Kılavuzu</a> &middot; <a href="https://github.com/pCwOrM/mutalai" target="_blank" rel="noopener noreferrer">pCwOrM/mutalai</a> &middot; ITouch Systems (Cukurova University Technopark) &amp; Av. Murat Emre Özkaya &middot; İletişim: ask@answerr.me
 </footer>
 
 <script>
