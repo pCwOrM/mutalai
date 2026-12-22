@@ -18,3 +18,6 @@ Upstream Attributions:
    mevzuat.gov.tr citation graph and AYM-annulled / broken-reference findings.
 3. lexifina/turkey-law (CC0-1.0 Public Domain + FSEK Art. 31): Git-versioned Turkish
    statutory corpus (1,013 in-force acts / 36,954 article chunks) and temporal vulnerability findings.
+
+Community Audit Acknowledgments:
+- Erol Oz (@_eroloz): Identified 6 leftover synthetic v0.1 prototype case_law seed rows in the live database, prompting full purge to 36,996 verified statutory/treaty records.

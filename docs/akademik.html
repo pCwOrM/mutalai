@@ -378,7 +378,8 @@
     <section class="card">
       <h2>6. Sınırlılıklar ve Etik Çerçeve (Limitations &amp; Scope)</h2>
       <ul>
-        <li><strong>İndeks Kapsamı:</strong> Veritabanı yürürlükteki 1.013 Türk kanun/KHK/CBK metnini ve çekirdek yüksek yargı kararlarını (37.002 <code>chunk_id</code>, 1.171 denetim bayrağı, ~72 MB) kapsar; kapsanmayan sorularda <code>abstained_draft</code> döner.</li>
+        <li><strong>İndeks Kapsamı:</strong> Veritabanı yürürlükteki 1.013 Türk kanun/KHK/CBK metnini ve 42 resmî SHA-256 kaynak çıpasını (36.996 gerçek <code>chunk_id</code>, 1.171 denetim bayrağı, ~72 MB) kapsar; sentetik içtihat satırı içermez (gerçek yüksek yargı arşivi <code>v0.4.0</code> fazındadır). Kapsanmayan sorularda <code>abstained_draft</code> döner.</li>
+        <li><strong>Topluluk Denetimi ve Teşekkür:</strong> İlk <code>v0.1</code> şema testinden kalan 6 sentetik içtihat satırını tespit edip sıfır halüsinasyon temizliğine katkı sağlayan <strong>Erol Öz</strong> (<code>@_eroloz</code>) açık bilim kayıtlarına işlenmiştir.</li>
         <li><strong>İnsan Denetimi Zorunluluğu:</strong> Tüm çıktılar <code>requires_human_review = true</code> bayrağıyla üretilir. Mütalai bir karar destek ve doğrulama aracıdır; avukatlık hizmeti veya bağlayıcı hukuki mütalaa yerine geçmez.</li>
         <li><strong>Açık Bilim ve Tekrarlanabilirlik:</strong> Kaynak kodlar, Lean 4 ispatları ve uçtan uca Playwright testleri açık kaynak olarak yayımlanmaktadır; bağımsız inceleme ve yanlışlama testlerine açıktır.</li>
       </ul>

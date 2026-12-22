@@ -8,7 +8,7 @@ Her mevzuat ve içtihat satırı tekil `chunk_id` (`lean_tr_law:...` / `lexifina
 
 ## $0/Ay Ücretsiz Üretim Mimarisi
 - **Ön Yüz (UI):** GitHub Pages (`mutalai.werr.io`, Cloudflare DNS CNAME, Açık/Koyu tema, [Kullanım Kılavuzu](https://mutalai.werr.io/kilavuz.html), [Teknik & Akademik](https://mutalai.werr.io/akademik.html))
-- **Veritabanı & Vektör Altyapısı:** Free Supabase (`PostgreSQL + pgvector`, Türkçe GIN FTS `search_legal_chunks` RPC, **37.002** doğrulanmış `chunk_id` / 1.013 yürürlükteki kanun-KHK-CBK + **1.171** AYM/mülga denetim uyarısı, ~72 MB, sıkı RLS, 3 günlük `keepalive.yml`)
+- **Veritabanı & Vektör Altyapısı:** Free Supabase (`PostgreSQL + pgvector`, Türkçe GIN FTS `search_legal_chunks` RPC, **36.996** doğrulanmış gerçek `chunk_id` / 1.013 yürürlükteki kanun-KHK-CBK + **1.171** AYM/mülga denetim uyarısı, `0` sentetik içtihat, ~72 MB, sıkı RLS, 3 günlük `keepalive.yml`)
 - **API & Atıf Kilidi:** Supabase Edge Function (`mutalai-api v0.3.0`) — `POST /v1/ask`, `POST /v1/verify-citations`, `GET /v1/health` (Google reCAPTCHA v3 korumalı)
 - **6 Çekirdek Güvenlik & Doğrulama Kapısı:**
   1. **KVKK Kapı #1 (PII Maskeleme):** TCKN, IBAN, telefon ve e-posta verileri LLM çağrısından önce maskelenir.
@@ -22,3 +22,4 @@ Her mevzuat ve içtihat satırı tekil `chunk_id` (`lean_tr_law:...` / `lexifina
 - **Mimari & Geliştirme:** ITouch Systems (Cukurova University Technopark) & Av. Murat Emre Özkaya (`Mütalai v0.3` teknik mimarisi)
 - **İletişim:** `ask@answerr.me`
 - **Lisans:** Apache-2.0 (kod); resmî Türk mevzuat ve yargı kararları 5846 sayılı FSEK m.31 kapsamındadır. Üst-akış açık kaynak atıfları: `pCwOrM/lean-tr-law` (Apache-2.0), `eonurk/TR-law` (MIT), `lexifina/turkey-law` (CC0-1.0).
+- **Topluluk Denetimi & Teşekkür:** **Erol Öz** ([`@_eroloz`](https://x.com/_eroloz/status/2135136109961085332)) — ilk `v0.1` şema testinden canlı veritabanında kalan 6 sentetik içtihat satırını tespit ederek sıfır halüsinasyon temizliğine katkı sunduğu için teşekkür ederiz.
